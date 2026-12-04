@@ -91,10 +91,10 @@ jobs:
   flutter-app:
     name: Flutter App
     runs-on: ubuntu-latest
-    if: ${{ hashFiles('packages/app/pubspec.yaml') != '' }}
+    if: ${{ hashFiles('apps/app/pubspec.yaml') != '' }}
     defaults:
       run:
-        working-directory: packages/app
+        working-directory: apps/app
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
