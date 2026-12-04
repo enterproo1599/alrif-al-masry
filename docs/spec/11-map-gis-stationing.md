@@ -1,0 +1,12 @@
+## 11. MAP, GIS, CRS & STATIONING
+
+- KMZ/KML: lon,lat,alt order, WGS84 (EPSG:4326). PostGIS stores 4326. Lengths/stations computed in a projected CRS, never in degrees. Default per-project CRS = site UTM zone (Minya: EPSG:32636); configurable.
+- Supported CRS: 4326; UTM 35N/36N/37N (32635/32636/32637); Egypt 1907 Red Belt (22992), Purple Belt (22993), Extended Purple Belt (22994). Warn that datum transformations from local Egyptian grids may be off by meters unless project-specific parameters are provided; allow custom proj4/towgs84.
+- Stationing: linear referencing from an anchor (road start station + point). On import, produce a reconciliation report: declared length vs computed length with tolerance (DEFAULT 0.5%); if exceeded, offer (a) accept geometry length, (b) apply scale factor, or (c) upload a station-to-coordinate CSV that overrides interpolation.
+- Preserve original KMZ/KML attributes in JSONB; attribute-mapping UI (field -> road code, layer, station) with saved templates.
+- Display: roads/axes/stations/basins color-coded (not started / submitted / approved / partial / rejected / critical), clustering, simplification at low zoom, viewport-only loading, legend, layer toggles, search by road/station/WIR. Satellite + street layers. Offline tile cache by drawn region + zoom range with size estimate and cap.
+- Round-trip test: import -> export -> import preserves geometry (DEFAULT tolerance 0.01 m in projected CRS).
+- R2 survey files: KMZ, KML, DXF, CSV, TXT from Android survey controllers/apps. CSV/TXT: auto-detect delimiter and encoding (UTF-8 / Windows-1256), column-mapping UI, CRS selector with sanity check (points far outside Egypt rejected with a clear message). DXF: POINT, LINE, LWPOLYLINE, POLYLINE, TEXT/MTEXT, layers; CRS required.
+- R2 geometry editor: add/move/delete vertices, edit attributes/layer/station, lines/polylines/polygons/basic shapes, snapping, undo/redo, audited changes, export to KMZ/KML/DXF/CSV/TXT. Field calculators: station length, elevation/slope, approximate cut/fill (labeled "approximate").
+- Large files: parse in isolates in chunks with progress; warn above thresholds (DEFAULT 50k vertices); offer Douglas-Peucker simplification; never block the UI thread.
+- GPS notes: phone GPS accuracy is limited; "nearest station" is a suggestion only. R2: warn (not block) if the device is farther than a configurable distance (DEFAULT 100 m) from the claimed station.

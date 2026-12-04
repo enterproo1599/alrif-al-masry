@@ -1,0 +1,6 @@
+/// Public API for the Al-Rif Al-Masry shared domain package.
+library;
+
+export 'src/arabic.dart';
+export 'src/outbox.dart';
+export 'src/station.dart';

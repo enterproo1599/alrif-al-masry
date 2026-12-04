@@ -1,0 +1,6 @@
+## 20. TESTING & QUALITY GATES
+
+- Unit: station parse/format + BIDI isolation, length math, overlap detection, segment tiling, progress aggregation with supersede/partial/amendment cases, layer prerequisites, sand-cone and correction formulas (hand-calculated tables), CRS conversion, parsers (KMZ/DXF/CSV), WhatsApp-text parser fixtures, Arabic normalization.
+- Integration: RLS isolation (including Realtime/storage/exports), state machine by role, offline decision conflicts, sync/outbox conflicts, import dry-run/commit/rollback, PDF hash/QR verification, RLS performance at 100k rows.
+- E2E smoke: contractor submits WIR -> survey review -> consultant approves part and rejects part (C) -> contractor resubmits only the rejected range -> approved (A) -> PDF + QR verify -> progress updates -> audit shows the full chain.
+- Seed data (sample only, clearly labeled): 2 projects, 3 contractors on different roads, all roles, roads SR1–MR5 with sample KMZ, typical sections, BOQ, lab tests, WIRs in every status including a partial and a rejected chain, sample soil tests and station sheets. Demo credentials are fake and exist only in local/staging. Real project files arrive later through the importers; never fabricate "real" data.

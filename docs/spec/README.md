@@ -1,0 +1,28 @@
+# Spec Index
+
+Source: `docs/MASTER_SPEC.md` (verbatim). Load only the files needed for the active phase.
+
+- [00-role-operating-rules.md](00-role-operating-rules.md)
+- [01-scope-scale-success.md](01-scope-scale-success.md)
+- [02-release-slicing.md](02-release-slicing.md)
+- [03-domain-facts.md](03-domain-facts.md)
+- [04-technology-hosting-cost.md](04-technology-hosting-cost.md)
+- [05-repo-state-continuity.md](05-repo-state-continuity.md)
+- [06-branding-credit.md](06-branding-credit.md)
+- [07-accounts-activation-rbac.md](07-accounts-activation-rbac.md)
+- [08-data-model.md](08-data-model.md)
+- [09-wir-lifecycle-progress.md](09-wir-lifecycle-progress.md)
+- [10-lab-sandcone-compaction.md](10-lab-sandcone-compaction.md)
+- [11-map-gis-stationing.md](11-map-gis-stationing.md)
+- [12-photos-evidence.md](12-photos-evidence.md)
+- [13-ingestion.md](13-ingestion.md)
+- [14-pdf-reports-qr.md](14-pdf-reports-qr.md)
+- [15-chat-ai.md](15-chat-ai.md)
+- [16-offline-sync.md](16-offline-sync.md)
+- [17-ux-modes-screens.md](17-ux-modes-screens.md)
+- [18-security-privacy.md](18-security-privacy.md)
+- [19-observability-release.md](19-observability-release.md)
+- [20-testing-quality-gates.md](20-testing-quality-gates.md)
+- [21-execution-phases-gates.md](21-execution-phases-gates.md)
+- [22-definition-of-done.md](22-definition-of-done.md)
+- [23-start-now.md](23-start-now.md)

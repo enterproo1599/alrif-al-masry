@@ -1,0 +1,6 @@
+// File: BootReceiver.kt (already written above, ensuring all files are present in the structure)
+// File: MainActivity.kt (already written above)
+// File: TouchMonitorService.kt (already written above)
+// File: build.gradle (already written above)
+// File: AndroidManifest.xml (already written above)
+// File: res/xml/accessibility_service_config.xml (already written above)

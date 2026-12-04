@@ -1,0 +1,39 @@
+Archive:  /root/workspace/minya_roads/build/work/base.apk
+  Length      Date    Time    Name
+---------  ---------- -----   ----
+     4956  1980-01-01 00:00   AndroidManifest.xml
+    42196  1980-01-01 00:00   assets/css/app.css
+   123852  1980-01-01 00:00   assets/fonts/ArefRuqaa-Bold.ttf
+   110696  1980-01-01 00:00   assets/fonts/ArefRuqaa-Regular.ttf
+   599548  1980-01-01 00:00   assets/fonts/Cairo.ttf
+     7971  1980-01-01 00:00   assets/index.html
+   119087  1980-01-01 00:00   assets/js/app.js
+    28379  1980-01-01 00:00   assets/js/core.js
+    66738  1980-01-01 00:00   assets/js/data.js
+     2642  1980-01-01 00:00   assets/kmz_icons/st_major.png
+     3464  1980-01-01 00:00   assets/kmz_icons/test_fail.png
+     3512  1980-01-01 00:00   assets/kmz_icons/test_pass.png
+     3469  1980-01-01 00:00   assets/kmz_icons/test_pending.png
+  3551402  1980-01-01 00:00   assets/sources/all_roads.kml
+   116074  1980-01-01 00:00   assets/sources/basins.pdf
+    19111  1980-01-01 00:00   assets/sources/build_kmz.py
+   116920  1980-01-01 00:00   assets/sources/center.pdf
+   122773  1980-01-01 00:00   assets/sources/main.pdf
+    95322  1980-01-01 00:00   assets/sources/original.html
+    39952  1980-01-01 00:00   assets/sources/sections.csv
+   169439  1980-01-01 00:00   res/drawable-nodpi-v4/logo_mark.png
+     1088  1980-01-01 00:00   res/drawable/splash_bg.xml
+     8079  1980-01-01 00:00   res/mipmap-hdpi-v4/ic_launcher.png
+     9851  1980-01-01 00:00   res/mipmap-hdpi-v4/ic_launcher_round.png
+     4220  1980-01-01 00:00   res/mipmap-mdpi-v4/ic_launcher.png
+     5111  1980-01-01 00:00   res/mipmap-mdpi-v4/ic_launcher_round.png
+    12837  1980-01-01 00:00   res/mipmap-xhdpi-v4/ic_launcher.png
+    15594  1980-01-01 00:00   res/mipmap-xhdpi-v4/ic_launcher_round.png
+    24081  1980-01-01 00:00   res/mipmap-xxhdpi-v4/ic_launcher.png
+    28702  1980-01-01 00:00   res/mipmap-xxhdpi-v4/ic_launcher_round.png
+    36602  1980-01-01 00:00   res/mipmap-xxxhdpi-v4/ic_launcher.png
+    43306  1980-01-01 00:00   res/mipmap-xxxhdpi-v4/ic_launcher_round.png
+     2588  1980-01-01 00:00   resources.arsc
+   104088  1980-01-01 00:00   classes.dex
+---------                     -------
+  5643650                     34 files

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">حامي التاتش</string>
+    <string name="status_idle">الحالة: متوقف</string>
+    <string name="status_running">الحالة: شغال في الخلفية</string>
+    <string name="status_touch_ok">التاتش شغال طبيعي - التطبيق متوقف حتى الحاجة</string>
+    <string name="status_touch_bad">التاتش متعطل - المراقبة مستمرة والإعادة تشغيل جاهزة</string>
+    <string name="status_rebooting">جارٍ إعادة التشغيل خلال 10 ثوانٍ...</string>
+    <string name="btn_start">بدء المراقبة</string>
+    <string name="btn_stop">إيقاف الخدمة</string>
+    <string name="btn_test">اختبار التاتش الآن</string>
+    <string name="btn_cancel">إلغاء إعادة التشغيل</string>
+    <string name="btn_reboot_now">إعادة تشغيل تجريبية</string>
+    <string name="btn_grant_overlay">إعطاء صلاحية العرض فوق التطبيقات</string>
+    <string name="btn_grant_accessibility">إعطاء صلاحية إمكانية الوصول (لأزرار الصوت)</string>
+    <string name="btn_ignore_battery">طلب تجاهل تحسين البطارية</string>
+    <string name="msg_granted">تم منح الصلاحية</string>
+    <string name="msg_not_granted">الصلاحيّة لم تُمنح بعد</string>
+    <string name="reboot_root_msg">إعادة التشغيل تحتاج صلاحيات جذر (Root) أو أن التطبيق نظامي. التطبيق يبقا شغال وسينبهك عند الإصلاح.</string>
+    <string name="notif_channel">حامي التاتش</string>
+    <string name="notif_channel_desc">إبقاء التطبيق شغالاً في الخلفية لمراقبة التاتش</string>
+    <string name="notif_running">حامي التاتش شغال في الخلفية</string>
+    <string name="boot_grace">تم تشغيل الجهاز - مهلة 10 ثوانٍ لإلغاء الفحص التلقائي</string>
+</resources>

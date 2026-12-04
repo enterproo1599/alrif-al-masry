@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2"><Document>
+<name>ملف تالف عمدًا</name>
+<Placemark><name>قطاع غير مكتمل</name>
+<ExtendedData><Data name="road"><value>MR2</value></Data>
+</Document></kml>

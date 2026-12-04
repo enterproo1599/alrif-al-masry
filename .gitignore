@@ -1,0 +1,35 @@
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+*.iml
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Flutter / Dart
+apps/app/.dart_tool/
+apps/app/build/
+apps/app/.flutter-plugins*
+apps/app/ios/Pods/
+apps/app/android/.gradle/
+packages/shared/.dart_tool/
+*.g.dart
+*.freezed.dart
+
+# Supabase
+supabase/.branches/
+supabase/.temp/
+supabase/.env
+
+# Node (only if web spike requires it)
+node_modules/
+.next/
+dist/
+
+# Test artifacts
+coverage/
+*.log
+/tmp/

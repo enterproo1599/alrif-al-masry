@@ -1,0 +1,7 @@
+## 14. REPORTS, PDF, SIGNATURES & QR
+
+- Templates must be reproducible from user-supplied samples: provide a template configuration so layouts can be tuned to the real forms and executive tables without code changes; until samples are provided use the structure below.
+- Outputs (RTL Arabic): (1) executive report (tables for المجمع الخدمي and الأحواض, earthworks, layers, progress %); (2) per-contractor summary (only that contractor's data); (3) individual WIR sheet in the unified official template: header with مكتب أ.د/ حسن مهدي للاستشارات الهندسية + شركة تنمية الريف المصري الجديد + contractor logo/name, project title, Req. No, date/time, codes, work block (Road No, Element Left/Right, Layer Depth, From/To stations, Length, Inspection Description), Survey Consultant comments, General Consultant comments, Approval Status code(s) per segment, Q.C / Q.A / signatories, soil-test + station-sheet summary, attempt number if resubmission. Same template for every company; only logo/name changes.
+- Signatures: on-screen signature capture and optional stamp image per user (private storage). Each decided WIR generates an immutable versioned PDF with SHA-256 in pdf_versions; later amendments create a new version while old versions stay retrievable.
+- QR: signed, non-guessable, revocable token -> lightweight read-only verification page (sector on a simple map, status, approval chain, test summary, PDF hash match). Minimum data only.
+- Export PDF/Excel/image; direct mobile printing through the system print dialog; A4, embedded fonts.
