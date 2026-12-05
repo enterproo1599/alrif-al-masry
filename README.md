@@ -53,3 +53,4 @@ known issues and recovery instructions.
 
 Private client project. Android signed APK/AAB + Play internal testing; iOS TestFlight requires an
 Apple Developer account; web deployment instructions in `docs/ENVIRONMENTS.md`.
+# CI Test Sat Dec  5 00:03:03 UTC 2026
