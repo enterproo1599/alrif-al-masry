@@ -10,12 +10,19 @@ import 'project_roads_screen.dart';
 /// Reads only the Drift cache: no network call is made from this screen, so it
 /// works unchanged in airplane mode once a sync has populated the cache.
 class ProjectsScreen extends StatelessWidget {
-  const ProjectsScreen({super.key, required this.database});
+  const ProjectsScreen({
+    super.key,
+    required this.database,
+    this.onProjectSelected,
+  });
 
   /// Null when the platform has no working local database yet (for example a
   /// web build without the `sql.js` assets). The screen then explains the
   /// limitation instead of crashing.
   final AppDatabase? database;
+
+  /// Optional callback when a project is selected (for use in selection mode).
+  final void Function(Project)? onProjectSelected;
 
   @override
   Widget build(BuildContext context) {
@@ -75,16 +82,23 @@ class ProjectsScreen extends StatelessWidget {
                           style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
                         subtitle: Text(_projectSubtitle(project)),
-                        trailing: const Icon(Icons.chevron_left),
+                        trailing: onProjectSelected != null
+                            ? const Icon(Icons.check_circle_outline)
+                            : const Icon(Icons.chevron_left),
                         onTap: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => ProjectRoadsScreen(
-                                database: db,
-                                project: project,
+                          if (onProjectSelected != null) {
+                            onProjectSelected!(project);
+                            Navigator.of(context).pop();
+                          } else {
+                            Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => ProjectRoadsScreen(
+                                  database: db,
+                                  project: project,
+                                ),
                               ),
-                            ),
-                          );
+                            );
+                          }
                         },
                       ),
                     );

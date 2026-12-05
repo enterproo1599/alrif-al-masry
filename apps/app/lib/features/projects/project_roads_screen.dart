@@ -12,10 +12,12 @@ class ProjectRoadsScreen extends StatelessWidget {
     super.key,
     required this.database,
     required this.project,
+    this.onRoadSelected,
   });
 
   final AppDatabase database;
   final Project project;
+  final void Function(Road)? onRoadSelected;
 
   String get _title {
     if (project.nameAr.trim().isNotEmpty) return project.nameAr;
@@ -78,6 +80,7 @@ class ProjectRoadsScreen extends StatelessWidget {
                               progressPct: 0.0,
                               isException: false,
                             ),
+                        onTap: onRoadSelected,
                       );
                     },
                   );
@@ -98,6 +101,7 @@ class _RoadTile extends StatelessWidget {
     required this.road,
     required this.wirCount,
     required this.progress,
+    this.onTap,
   });
 
   final AppDatabase database;
@@ -105,6 +109,7 @@ class _RoadTile extends StatelessWidget {
   final Road road;
   final int wirCount;
   final RoadProgress progress;
+  final void Function(Road)? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -116,15 +121,20 @@ class _RoadTile extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () {
-          Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => RoadWirsScreen(
-                database: database,
-                road: road,
-                project: project,
+          if (onTap != null) {
+            onTap!(road);
+            Navigator.of(context).pop();
+          } else {
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => RoadWirsScreen(
+                  database: database,
+                  road: road,
+                  project: project,
+                ),
               ),
-            ),
-          );
+            );
+          }
         },
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
