@@ -120,6 +120,58 @@ class OutboxDao extends DatabaseAccessor<AppDatabase>
     return rows.map(_toEntry).toList();
   }
 
+  /// Watches unresolved rows for the sync-status screen, newest first.
+  ///
+  /// The returned rows are Drift rows (not [shared.OutboxEntry]) so the UI can
+  /// show persistence details such as the stored error and timestamps without a
+  /// second query.
+  Stream<List<OutboxEntry>> watchNeedsAttention() {
+    return (select(outboxEntries)
+          ..where((t) => t.needsAttention.equals(true))
+          ..orderBy([
+            (t) => OrderingTerm(
+                  expression: t.createdAt,
+                  mode: OrderingMode.desc,
+                ),
+          ]))
+        .watch();
+  }
+
+  /// Reclaims a needs-attention row for another send attempt.
+  ///
+  /// The idempotency key and payload are deliberately untouched: the server
+  /// deduplicates retries by that key, so changing it would create a duplicate
+  /// operation. Only the scheduling/error columns are reset.
+  Future<void> retryNow(String localId) async {
+    final now = DateTime.now().toUtc();
+    await (update(outboxEntries)..where((t) => t.id.equals(localId)))
+        .write(OutboxEntriesCompanion(
+      status: const Value(OutboxStatuses.pending),
+      attempts: const Value(0),
+      needsAttention: const Value(false),
+      nextAttemptAt: Value(now),
+      lastError: const Value<String?>(null),
+      updatedAt: Value(now),
+    ));
+  }
+
+  /// Permanently removes one outbox row and its payload.
+  Future<int> discard(String localId) {
+    return (delete(outboxEntries)..where((t) => t.id.equals(localId))).go();
+  }
+
+  /// Deletes successfully synced rows last updated at or before [cutoff].
+  ///
+  /// Defaults to every synced row up to now, which is what the "مسح المكتمل"
+  /// action requests. Pending and needs-attention rows are never touched.
+  Future<int> clearSynced({DateTime? cutoff}) {
+    final at = cutoff ?? DateTime.now().toUtc();
+    return (delete(outboxEntries)
+          ..where((t) => t.status.equals(OutboxStatuses.synced))
+          ..where((t) => t.updatedAt.isSmallerOrEqualValue(at)))
+        .go();
+  }
+
   OutboxEntriesCompanion _fromEntry(shared.OutboxEntry entry) {
     return OutboxEntriesCompanion(
       id: Value(entry.localId),
