@@ -1,8 +1,8 @@
 # PROJECT_STATE — الريف المصرى Platform
 
 > Read this file at the start of every session. Details live in `/docs`. Keep under 300 lines.
-> Last updated: 2026-12-05 — CI: last fully green run **47462246067** (Phase 2). Phase 3 Slices 1-6 integrated at **f78770f**.
-> Database 13/13 ✅, Shared 42/42 ✅, Flutter analyze pending CI. Local tests: DB 13/13, Shared 42/42.
+> Last updated: 2026-12-05 — CI: last fully green run **47516309776** (Phase 3 Slices 1-6 complete at **c963b39**).
+> Database 13/13 ✅, Shared 42/42 ✅, Flutter App ✅ (analyze + test + web build).
 
 ## [COMPLETED_MODULES]
 
@@ -43,17 +43,19 @@
 
 ### CI evidence (2026-12-05)
 
-Workflow `.github/workflows/ci.yml`, run **47462246067** (commit `e424321`) — last fully green:
-- **Database Tests** — SUCCESS (`reset.sh` + `load_perf.sh` + `run.sh` → 12/12).
-- **Dart Shared Package** — SUCCESS (`dart analyze lib/` + `dart test/run_all.dart` → 36/36).
+Workflow `.github/workflows/ci.yml`, run **47516309776** (commit `c963b39`) — **FULLY GREEN**:
+- **Database Tests** — SUCCESS (`reset.sh` + `load_perf.sh` + `run.sh` → **13/13**).
+- **Dart Shared Package** — SUCCESS (`dart analyze lib/` + `dart test/run_all.dart` → **42/42**).
 - **Flutter App** — SUCCESS:
   - Get dependencies ✅
-  - Generate Drift code (`dart run build_runner build --delete-conflicting-outputs`) ✅
+  - Generate Drift code (`dart run build_runner build`) ✅
   - Analyze (`flutter analyze --no-fatal-infos --no-fatal-warnings`) ✅
-  - Run tests (`flutter test`) ✅ — **🎉 30 tests passed**
+  - Run tests (`flutter test`) ✅
   - Build web (`flutter build web --release`) ✅
 - Flutter SDK on CI: `stable` (3.50.2 line). Local aarch64 host has no Flutter SDK;
   CI is the Flutter build/test runner.
+
+Previous green run: **47462246067** (commit `e424321`) — Phase 2 baseline.
 
 ### Current local verification (2026-12-05, commit f78770f)
 
