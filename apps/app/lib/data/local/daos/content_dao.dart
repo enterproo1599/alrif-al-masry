@@ -13,7 +13,7 @@ part of 'package:alrif_app/data/local/app_database.dart';
   DraftAttachments,
   CachedProfiles,
 ])
-class ContentDao extends DatabaseAccessor<_$AppDatabase>
+class ContentDao extends DatabaseAccessor<AppDatabase>
     with _$ContentDaoMixin {
   ContentDao(super.db);
 

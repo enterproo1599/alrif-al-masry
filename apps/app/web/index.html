@@ -1,46 +1,61 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+  <base href="$FLUTTER_BASE_HREF">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#2E7D32">
+  <meta name="description" content="منصة ضبط جودة الأعمال الميدانية وتفتيش WIR ومتابعة التقدم">
   <title>الريف المصرى</title>
   <link rel="manifest" href="manifest.json">
-  <link rel="icon" type="image/png" href="icons/Icon-192.png">
-  <link rel="apple-touch-icon" href="icons/Icon-192.png">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="icon" type="image/svg+xml" href="icons/Icon-192.svg">
+  <link rel="apple-touch-icon" href="icons/Icon-192.svg">
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    html, body, #app { height: 100%; width: 100%; }
-    body { font-family: 'System UI', 'Noto Naskh Arabic', sans-serif; background: #F5F0E8; }
-    #loading { 
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      height: 100vh; direction: rtl;
-      background: linear-gradient(135deg, #2E7D32 0%, #1B5E20 100%);
-      color: white; font-family: 'System UI', 'Noto Naskh Arabic', sans-serif;
+    html, body { height: 100%; width: 100%; }
+    body {
+      font-family: 'System UI', 'Noto Naskh Arabic', sans-serif;
+      background: #F5F0E8;
+      overflow: hidden;
     }
-    .spinner { 
-      width: 48px; height: 48px; border: 4px solid rgba(255,255,255,0.3);
-      border-top-color: white; border-radius: 50%; animation: spin 1s linear infinite;
+    #loading {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      direction: rtl;
+      background: linear-gradient(135deg, #2E7D32 0%, #1B5E20 100%);
+      color: white;
+      z-index: 9999;
+    }
+    .spinner {
+      width: 48px;
+      height: 48px;
+      border: 4px solid rgba(255, 255, 255, 0.3);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
       margin-bottom: 16px;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
-    .credit { font-size: 14px; opacity: 0.8; margin-top: 24px; }
+    .credit { font-size: 14px; opacity: 0.85; margin-top: 24px; text-align: center; }
   </style>
 </head>
 <body>
-  <div id="app">
-    <div id="loading">
-      <div class="spinner"></div>
-      <span>جاري التحميل...</span>
-      <div class="credit">إنشاء: م/ عمرو حسين عيسى</div>
-    </div>
+  <div id="loading">
+    <div class="spinner"></div>
+    <span>جاري التحميل...</span>
+    <div class="credit">إنشاء: م/ عمرو حسين عيسى</div>
   </div>
   <script>
-    // Inject Flutter loader
-    var script = document.createElement('script');
-    script.src = 'flutter_bootstrap.js';
-    document.body.appendChild(script);
+    // Remove the splash as soon as Flutter renders its first frame.
+    window.addEventListener('flutter-first-frame', function () {
+      var el = document.getElementById('loading');
+      if (el && el.parentNode) el.parentNode.removeChild(el);
+    });
   </script>
+  <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

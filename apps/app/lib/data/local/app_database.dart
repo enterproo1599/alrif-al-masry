@@ -1,14 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:alrif_shared/alrif_shared.dart' as shared;
 import 'package:drift/drift.dart';
-import 'package:drift/native.dart';
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 
 import '../sync/outbox_store.dart';
+import 'connection/connection_stub.dart'
+    if (dart.library.io) 'connection/connection_native.dart'
+    if (dart.library.js_interop) 'connection/connection_web.dart';
 import 'tables.dart';
 
 part 'app_database.g.dart';
@@ -45,12 +44,12 @@ abstract final class OutboxStatuses {
   ],
 )
 class AppDatabase extends _$AppDatabase {
-  AppDatabase() : super(_openConnection());
+  AppDatabase() : super(openConnection());
 
   /// Test/alternate-executor constructor. With no argument it opens a private
-  /// in-memory SQLite database via [NativeDatabase.memory].
+  /// in-memory database using the platform-appropriate executor.
   AppDatabase.forTesting([QueryExecutor? executor])
-      : super(executor ?? NativeDatabase.memory());
+      : super(executor ?? openConnectionInMemory());
 
   @override
   int get schemaVersion => 1;
@@ -62,14 +61,6 @@ class AppDatabase extends _$AppDatabase {
           await customStatement('PRAGMA foreign_keys = ON');
         },
       );
-}
-
-LazyDatabase _openConnection() {
-  return LazyDatabase(() async {
-    final directory = await getApplicationSupportDirectory();
-    final file = File(p.join(directory.path, 'alrif_offline.sqlite'));
-    return NativeDatabase.createInBackground(file);
-  });
 }
 
 /// Encodes the outbox payload for storage. Kept here so the DAO part files can

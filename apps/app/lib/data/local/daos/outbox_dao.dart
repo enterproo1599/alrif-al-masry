@@ -6,7 +6,7 @@ part of 'package:alrif_app/data/local/app_database.dart';
 /// service layer applies [OutboxPolicy] before calling [markFailure]; this DAO
 /// only persists the entry it is given.
 @DriftAccessor(tables: [OutboxEntries])
-class OutboxDao extends DatabaseAccessor<_$AppDatabase>
+class OutboxDao extends DatabaseAccessor<AppDatabase>
     with _$OutboxDaoMixin
     implements OutboxStore {
   OutboxDao(super.db);
@@ -21,7 +21,7 @@ class OutboxDao extends DatabaseAccessor<_$AppDatabase>
     final cutoff = now ?? DateTime.now().toUtc();
     final rows = await (select(outboxEntries)
           ..where((t) => t.status.equals(OutboxStatuses.pending))
-          ..where((t) => t.nextAttemptAt.isBeforeOrEqual(cutoff))
+          ..where((t) => t.nextAttemptAt.isSmallerOrEqualValue(cutoff))
           ..orderBy([
             (t) => OrderingTerm(
                   expression: t.nextAttemptAt,

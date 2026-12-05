@@ -3,7 +3,6 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'core/app_config.dart';
 import 'core/auth/auth_controller.dart';
-import 'core/auth/auth_repository.dart';
 import 'core/bootstrap.dart';
 import 'core/models/app_user.dart';
 import 'core/settings/app_settings.dart';

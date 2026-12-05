@@ -240,7 +240,7 @@ class CachedProfiles extends Table {
   TextColumn get email => text().nullable()();
   TextColumn get phone => text().nullable()();
   TextColumn get affiliation => text().withDefault(const Constant('guest'))();
-  TextColumn get entityName => text().nullable()();
+  TextColumn get entityLabel => text().nullable()();
   TextColumn get companyId => text().nullable()();
   TextColumn get companyName => text().nullable()();
   TextColumn get role => text().withDefault(const Constant('guest'))();
