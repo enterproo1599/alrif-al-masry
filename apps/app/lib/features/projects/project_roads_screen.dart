@@ -75,6 +75,7 @@ class ProjectRoadsScreen extends StatelessWidget {
                             builder: (_) => RoadWirsScreen(
                               database: database,
                               road: road,
+                              project: project,
                             ),
                           ),
                         );

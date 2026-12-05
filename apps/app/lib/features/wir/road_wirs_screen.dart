@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 
 import '../../data/local/app_database.dart';
 import '../../ui/common/widgets.dart';
-import '../wir/wir_status.dart';
+import 'wir_form_screen.dart';
+import 'wir_status.dart';
 
 /// Cached WIR headers for one road.
 ///
@@ -14,10 +15,12 @@ class RoadWirsScreen extends StatelessWidget {
     super.key,
     required this.database,
     required this.road,
+    this.project, // needed for WIR form
   });
 
   final AppDatabase database;
   final Road road;
+  final Project? project;
 
   String get _title {
     final arabic = road.nameAr?.trim() ?? '';
@@ -31,6 +34,22 @@ class RoadWirsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text('محاضر: $_title')),
+      floatingActionButton: project != null
+          ? FloatingActionButton.extended(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => WirFormScreen(
+                    database: database,
+                    project: project!,
+                    road: road,
+                    onSaved: () => Navigator.of(context).pop(),
+                  ),
+                ),
+              ),
+              icon: const Icon(Icons.add),
+              label: const Text('محضر جديد'),
+            )
+          : null,
       body: StreamBuilder<List<Wir>>(
         stream: database.contentDao.watchWirsForRoad(road.id),
         builder: (context, snapshot) {

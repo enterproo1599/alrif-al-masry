@@ -64,6 +64,124 @@ class Roads extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// Local mirror of a work item (earthworks, base layer, basin, etc.).
+@TableIndex(name: 'work_items_project_idx', columns: {#projectId})
+@DataClassName('WorkItem')
+class WorkItems extends Table {
+  TextColumn get id => text()();
+  TextColumn get projectId =>
+      text().references(Projects, #id, onDelete: KeyAction.cascade)();
+  TextColumn get code => text().withDefault(const Constant(''))();
+  TextColumn get nameAr => text().withDefault(const Constant(''))();
+  TextColumn get unit =>
+      text().withDefault(const Constant('m'))(); // m, m2, m3, ml, count
+  TextColumn get quantityBasis =>
+      text().withDefault(const Constant('length'))(); // length, area, volume
+  IntColumn get sortOrder => integer().withDefault(const Constant<int>(0))();
+  BoolColumn get isActive => boolean().withDefault(const Constant(true))();
+  DateTimeColumn get createdAt =>
+      dateTime().clientDefault(() => DateTime.now().toUtc())();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Local mirror of a layer (belongs to a work item, has sequence, prerequisites).
+@TableIndex(name: 'layers_project_idx', columns: {#projectId})
+@TableIndex(name: 'layers_work_item_idx', columns: {#workItemId})
+@DataClassName('Layer')
+class Layers extends Table {
+  TextColumn get id => text()();
+  TextColumn get projectId =>
+      text().references(Projects, #id, onDelete: KeyAction.cascade)();
+  TextColumn get workItemId =>
+      text().references(WorkItems, #id, onDelete: KeyAction.cascade)();
+  TextColumn get code => text().withDefault(const Constant(''))();
+  TextColumn get nameAr => text().withDefault(const Constant(''))();
+  IntColumn get sequenceNo => integer().withDefault(const Constant<int>(1))();
+  TextColumn get requiresLayerId => text().nullable()();
+  RealColumn get defaultWidthM => real().nullable()();
+  RealColumn get defaultThicknessM => real().nullable()();
+  RealColumn get compactionRequiredPct => real().nullable()();
+  RealColumn get toleranceM => real().nullable()();
+  BoolColumn get isActive => boolean().withDefault(const Constant(true))();
+  DateTimeColumn get createdAt =>
+      dateTime().clientDefault(() => DateTime.now().toUtc())();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Local mirror of a typical section (road + layer + element -> width/thickness).
+@TableIndex(name: 'typical_sections_road_idx', columns: {#roadId})
+@DataClassName('TypicalSection')
+class TypicalSections extends Table {
+  TextColumn get id => text()();
+  TextColumn get roadId =>
+      text().references(Roads, #id, onDelete: KeyAction.cascade)();
+  TextColumn get layerId =>
+      text().references(Layers, #id, onDelete: KeyAction.cascade)();
+  TextColumn get element =>
+      text().withDefault(const Constant('BOTH'))(); // LEFT, RIGHT, CENTER, BOTH
+  RealColumn get widthM => real().withDefault(const Constant<double>(0))();
+  RealColumn get thicknessM => real().nullable()();
+  BoolColumn get isActive => boolean().withDefault(const Constant(true))();
+  DateTimeColumn get createdAt =>
+      dateTime().clientDefault(() => DateTime.now().toUtc())();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Local mirror of a BOQ item (design quantity per road/work-item/layer/element).
+@TableIndex(name: 'boq_items_project_idx', columns: {#projectId})
+@TableIndex(name: 'boq_items_road_idx', columns: {#roadId})
+@DataClassName('BoqItem')
+class BoqItems extends Table {
+  TextColumn get id => text()();
+  TextColumn get projectId =>
+      text().references(Projects, #id, onDelete: KeyAction.cascade)();
+  TextColumn get roadId => text().nullable()();
+  TextColumn get workItemId =>
+      text().references(WorkItems, #id, onDelete: KeyAction.cascade)();
+  TextColumn get layerId => text().nullable()();
+  TextColumn get element => text().withDefault(const Constant('BOTH'))();
+  RealColumn get designQuantity =>
+      real().withDefault(const Constant<double>(0))();
+  TextColumn get unit => text().withDefault(const Constant('m'))();
+  RealColumn get weightValue => real().nullable()();
+  BoolColumn get isActive => boolean().withDefault(const Constant(true))();
+  DateTimeColumn get createdAt =>
+      dateTime().clientDefault(() => DateTime.now().toUtc())();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Local mirror of a basin.
+@TableIndex(name: 'basins_project_idx', columns: {#projectId})
+@DataClassName('Basin')
+class Basins extends Table {
+  TextColumn get id => text()();
+  TextColumn get projectId =>
+      text().references(Projects, #id, onDelete: KeyAction.cascade)();
+  TextColumn get code => text().withDefault(const Constant(''))();
+  TextColumn get nameAr => text().nullable()();
+  TextColumn get basinType => text().nullable()();
+  RealColumn get designVolumeM3 =>
+      real().withDefault(const Constant<double>(0))();
+  TextColumn get geometryJson => text().nullable()();
+  BoolColumn get isDeleted => boolean().withDefault(const Constant(false))();
+  IntColumn get version => integer().withDefault(const Constant<int>(1))();
+  DateTimeColumn get createdAt =>
+      dateTime().clientDefault(() => DateTime.now().toUtc())();
+  DateTimeColumn get updatedAt =>
+      dateTime().clientDefault(() => DateTime.now().toUtc())();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 /// Local WIR header. Version is kept for optimistic review decisions.
 @TableIndex(
   name: 'wirs_project_updated_idx',

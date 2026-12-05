@@ -31,6 +31,11 @@ abstract final class OutboxStatuses {
   tables: [
     Projects,
     Roads,
+    WorkItems,
+    Layers,
+    TypicalSections,
+    BoqItems,
+    Basins,
     Wirs,
     WirSegments,
     OutboxEntries,

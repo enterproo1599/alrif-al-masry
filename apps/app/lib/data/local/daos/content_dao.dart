@@ -7,6 +7,11 @@ part of 'package:alrif_app/data/local/app_database.dart';
 @DriftAccessor(tables: [
   Projects,
   Roads,
+  WorkItems,
+  Layers,
+  TypicalSections,
+  BoqItems,
+  Basins,
   Wirs,
   WirSegments,
   SyncCursors,
@@ -59,6 +64,130 @@ class ContentDao extends DatabaseAccessor<AppDatabase> with _$ContentDaoMixin {
   }
 
   Future<int> upsertRoad(Road road) => into(roads).insertOnConflictUpdate(road);
+
+  // ── Work Items ──────────────────────────────────────────────────────────
+
+  Future<List<WorkItem>> getWorkItemsForProject(
+    String projectId, {
+    bool activeOnly = true,
+  }) {
+    final query = select(workItems)
+      ..where((t) => t.projectId.equals(projectId));
+    if (activeOnly) query.where((t) => t.isActive.equals(true));
+    return query.get();
+  }
+
+  Stream<List<WorkItem>> watchWorkItemsForProject(
+    String projectId, {
+    bool activeOnly = true,
+  }) {
+    final query = select(workItems)
+      ..where((t) => t.projectId.equals(projectId));
+    if (activeOnly) query.where((t) => t.isActive.equals(true));
+    return query.watch();
+  }
+
+  Future<int> upsertWorkItem(WorkItem item) =>
+      into(workItems).insertOnConflictUpdate(item);
+
+  // ── Layers ──────────────────────────────────────────────────────────────
+
+  Future<List<Layer>> getLayersForProject(
+    String projectId, {
+    bool activeOnly = true,
+  }) {
+    final query = select(layers)..where((t) => t.projectId.equals(projectId));
+    if (activeOnly) query.where((t) => t.isActive.equals(true));
+    return query.get();
+  }
+
+  Future<List<Layer>> getLayersForWorkItem(
+    String workItemId, {
+    bool activeOnly = true,
+  }) {
+    final query = select(layers)..where((t) => t.workItemId.equals(workItemId));
+    if (activeOnly) query.where((t) => t.isActive.equals(true));
+    return query.get();
+  }
+
+  Stream<List<Layer>> watchLayersForProject(
+    String projectId, {
+    bool activeOnly = true,
+  }) {
+    final query = select(layers)..where((t) => t.projectId.equals(projectId));
+    if (activeOnly) query.where((t) => t.isActive.equals(true));
+    return query.watch();
+  }
+
+  Future<Layer?> getLayerById(String id) async {
+    final rows = await (select(layers)..where((t) => t.id.equals(id))).get();
+    return rows.isEmpty ? null : rows.first;
+  }
+
+  Future<int> upsertLayer(Layer layer) =>
+      into(layers).insertOnConflictUpdate(layer);
+
+  // ── Typical Sections ────────────────────────────────────────────────────
+
+  Future<List<TypicalSection>> getTypicalSectionsForRoad(
+    String roadId, {
+    bool activeOnly = true,
+  }) {
+    final query = select(typicalSections)
+      ..where((t) => t.roadId.equals(roadId));
+    if (activeOnly) query.where((t) => t.isActive.equals(true));
+    return query.get();
+  }
+
+  Stream<List<TypicalSection>> watchTypicalSectionsForRoad(
+    String roadId, {
+    bool activeOnly = true,
+  }) {
+    final query = select(typicalSections)
+      ..where((t) => t.roadId.equals(roadId));
+    if (activeOnly) query.where((t) => t.isActive.equals(true));
+    return query.watch();
+  }
+
+  Future<int> upsertTypicalSection(TypicalSection section) =>
+      into(typicalSections).insertOnConflictUpdate(section);
+
+  // ── BOQ Items ────────────────────────────────────────────────────────────
+
+  Future<List<BoqItem>> getBoqItemsForProject(
+    String projectId, {
+    bool activeOnly = true,
+  }) {
+    final query = select(boqItems)..where((t) => t.projectId.equals(projectId));
+    if (activeOnly) query.where((t) => t.isActive.equals(true));
+    return query.get();
+  }
+
+  Future<int> upsertBoqItem(BoqItem item) =>
+      into(boqItems).insertOnConflictUpdate(item);
+
+  // ── Basins ────────────────────────────────────────────────────────────────
+
+  Future<List<Basin>> getBasinsForProject(
+    String projectId, {
+    bool includeDeleted = false,
+  }) {
+    final query = select(basins)..where((t) => t.projectId.equals(projectId));
+    if (!includeDeleted) query.where((t) => t.isDeleted.equals(false));
+    return query.get();
+  }
+
+  Stream<List<Basin>> watchBasinsForProject(
+    String projectId, {
+    bool includeDeleted = false,
+  }) {
+    final query = select(basins)..where((t) => t.projectId.equals(projectId));
+    if (!includeDeleted) query.where((t) => t.isDeleted.equals(false));
+    return query.watch();
+  }
+
+  Future<int> upsertBasin(Basin basin) =>
+      into(basins).insertOnConflictUpdate(basin);
 
   // ── Wirs ──────────────────────────────────────────────────────────────
 
@@ -184,6 +313,18 @@ class ContentDao extends DatabaseAccessor<AppDatabase> with _$ContentDaoMixin {
     }
     await (delete(wirs)..where((t) => t.projectId.equals(projectId))).go();
     await (delete(roads)..where((t) => t.projectId.equals(projectId))).go();
+    await (delete(workItems)..where((t) => t.projectId.equals(projectId))).go();
+    await (delete(layers)..where((t) => t.projectId.equals(projectId))).go();
+    final roadIds = await (select(roads)
+          ..where((t) => t.projectId.equals(projectId)))
+        .get()
+        .then((list) => list.map((r) => r.id).toList());
+    if (roadIds.isNotEmpty) {
+      await (delete(typicalSections)..where((t) => t.roadId.isIn(roadIds)))
+          .go();
+    }
+    await (delete(boqItems)..where((t) => t.projectId.equals(projectId))).go();
+    await (delete(basins)..where((t) => t.projectId.equals(projectId))).go();
     return (delete(projects)..where((t) => t.id.equals(projectId))).go();
   }
 }
