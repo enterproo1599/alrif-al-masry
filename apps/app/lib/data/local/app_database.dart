@@ -53,8 +53,16 @@ class AppDatabase extends _$AppDatabase {
 
   /// Test/alternate-executor constructor. With no argument it opens a private
   /// in-memory database using the platform-appropriate executor.
+  ///
+  /// Streams close synchronously so widget tests do not leave drift's
+  /// zero-duration close timer pending after the widget tree is disposed.
   AppDatabase.forTesting([QueryExecutor? executor])
-      : super(executor ?? openConnectionInMemory());
+      : super(
+          DatabaseConnection(
+            executor ?? openConnectionInMemory(),
+            closeStreamsSynchronously: true,
+          ),
+        );
 
   @override
   int get schemaVersion => 1;

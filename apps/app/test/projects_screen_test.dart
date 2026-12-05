@@ -4,6 +4,20 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+/// Pumps real asynchronous work (Drift streams) and then renders the result.
+///
+/// Drift resolves its first query through the real event loop; the widget test
+/// fake clock does not advance that loop, so without [WidgetTester.runAsync]
+/// the UI can stay on the loading spinner forever.
+Future<void> _settle(WidgetTester tester) async {
+  await tester.pump();
+  await tester.runAsync(
+    () => Future<void>.delayed(const Duration(milliseconds: 50)),
+  );
+  await tester.pump();
+  await tester.pumpAndSettle();
+}
+
 Future<void> _pump(WidgetTester tester, AppDatabase? database) async {
   tester.view.physicalSize = const Size(1000, 1600);
   tester.view.devicePixelRatio = 1.0;
@@ -19,7 +33,7 @@ Future<void> _pump(WidgetTester tester, AppDatabase? database) async {
       ),
     ),
   );
-  await tester.pumpAndSettle();
+  await _settle(tester);
 }
 
 Future<void> _seed(AppDatabase db) async {
@@ -154,7 +168,7 @@ void main() {
     await _pump(tester, db);
 
     await tester.tap(find.text('مشروع الريف الأول'));
-    await tester.pumpAndSettle();
+    await _settle(tester);
 
     expect(find.text('طريق المزرعة'), findsOneWidget);
     expect(find.text('طريق محذوف'), findsNothing);
@@ -164,10 +178,10 @@ void main() {
   testWidgets('opens a road and shows its cached WIR headers', (tester) async {
     await _pump(tester, db);
     await tester.tap(find.text('مشروع الريف الأول'));
-    await tester.pumpAndSettle();
+    await _settle(tester);
 
     await tester.tap(find.text('طريق المزرعة'));
-    await tester.pumpAndSettle();
+    await _settle(tester);
 
     expect(find.text('محاضر: طريق المزرعة'), findsOneWidget);
     expect(find.text('P1-C1-0001'), findsOneWidget);
@@ -183,9 +197,9 @@ void main() {
   testWidgets('a road with no WIRs shows the empty WIR state', (tester) async {
     await _pump(tester, db);
     await tester.tap(find.text('مشروع الريف الأول'));
-    await tester.pumpAndSettle();
+    await _settle(tester);
     await tester.tap(find.text('طريق بدون محاضر'));
-    await tester.pumpAndSettle();
+    await _settle(tester);
 
     expect(find.text('لا توجد محاضر عمل'), findsOneWidget);
   });
