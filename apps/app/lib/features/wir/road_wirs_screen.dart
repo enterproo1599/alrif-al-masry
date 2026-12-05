@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../data/local/app_database.dart';
 import '../../ui/common/widgets.dart';
 import 'wir_form_screen.dart';
+import 'wir_segment_editor_screen.dart';
 import 'wir_status.dart';
 
 /// Cached WIR headers for one road.

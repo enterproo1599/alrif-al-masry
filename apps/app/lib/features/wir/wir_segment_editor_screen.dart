@@ -1,5 +1,6 @@
 import 'package:alrif_shared/alrif_shared.dart'
     show formatNumber, toWesternDigits;
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -301,8 +302,8 @@ class _SegmentInput {
     this.reason,
   });
 
-  final double fromM;
-  final double toM;
+  double fromM;
+  double toM;
   String outcomeCode;
   String? reason;
 
