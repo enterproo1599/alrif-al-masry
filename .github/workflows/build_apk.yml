@@ -1,0 +1,55 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: /root/workspace
+    steps:
+      - name: Install Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install Flutter dependencies
+        run: flutter pub get
+
+      - name: Check and run build_runner
+        run: |
+          if [ -f pubspec.yaml ]; then
+            if grep -q "build_runner" pubspec.yaml; then
+              echo "build_runner found in pubspec.yaml - running build_runner..."
+              dart run build_runner build --delete-conflicting-outputs
+            else
+              echo "build_runner not found in pubspec.yaml - skipping..."
+            fi
+          fi
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build APK Release
+        run: |
+          cd apps/app
+          flutter build apk --release --target-platform=android-arm64
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: alrif-al-masry-apk
+          path: apps/app/build/app/outputs/flutter-apk/app-release.apk
