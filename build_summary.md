@@ -30,23 +30,24 @@ business rules and Arabic PDF/QR verification.
   pending), admin account management, branding/splash/credit, 8-table Drift
   schema, `ContentDao` + `OutboxDao` implementing `OutboxStore`,
   platform-conditional DB connection (native SQLite / web Drift).
-- **CI (run 47460484524) — fully green:** Database Tests ✅, Dart Shared ✅,
-  Flutter Analyze ✅, Flutter tests ✅, Flutter web release build ✅.
-  CI generates Drift code with `build_runner` before analyze.
+- **CI (run 47462246067) — fully green:** Database Tests ✅, Dart Shared ✅,
+  Flutter Analyze ✅, **30 Flutter tests ✅** (sync engine 9, outbox DAO 7,
+  content DAO 7, auth UI 7), Flutter web release build ✅. CI generates Drift
+  code with `build_runner` before analyze.
 
 ## Active
-- App-side Drift DAO tests added (`test/content_dao_test.dart`,
-  `test/outbox_dao_test.dart`); awaiting a green CI run.
-- `markFailure`/`markApplied` corrected to honor the `OutboxStore` contract
-  (persist the service-computed entry; no double attempt counting).
+- **Phase 2 complete** except the Flutter Web 5k dashboard spike, which is
+  hardware-blocked (`docs/spikes/flutter-web-5k.md` = **UNRUN**; CI builds web
+  but does not measure render/scroll thresholds).
+- Phase 3 next: projects/roads/stationing + WIR form + progress UI.
 
 ## Pending
-1. Client sync service: drain outbox via `apply_wir_patch`, `OutboxPolicy`
-   backoff, conflict → needs-attention UI, delta pull into the cache.
-2. Flutter Web 5k-row dashboard spike + web runtime `sql.js`/wasm assets;
-   update ADR-003.
-3. Phase 3: projects/roads/stationing CRUD + map shell.
-4. Phases 4→11; gates R1/R2/R3 with recorded evidence. R1 targets Arabic PDF +
+1. Phase 3: project/road browser from the Drift cache, stationing/typical
+   section/BOQ forms, WIR draft + segments + lifecycle, progress views.
+2. In-app "Needs attention" sync screen wired to `OutboxDao`.
+3. Realtime + live-Supabase integration test for `SupabaseSyncRemote`.
+4. Flutter Web 5k spike on real hardware; update ADR-003.
+5. Phases 4→11; gates R1/R2/R3 with recorded evidence. R1 targets Arabic PDF +
    QR verification and offline sync.
 
 ## Evidence commands

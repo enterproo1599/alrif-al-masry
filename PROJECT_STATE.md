@@ -1,8 +1,8 @@
 # PROJECT_STATE — الريف المصرى Platform
 
 > Read this file at the start of every session. Details live in `/docs`. Keep under 300 lines.
-> Last updated: 2026-12-05 — CI **fully green** (run 47460484524); Phase 2 app now compiles,
-> analyzes, tests and builds for web; app-side Drift DAO tests added (run pending).
+> Last updated: 2026-12-05 — CI **fully green** (run 47462246067): database 12/12, shared 36/36,
+> Flutter analyze + **30 tests** + web build. Phase 2 backend/client + auth UI complete; Phase 3 next.
 
 ## [COMPLETED_MODULES]
 
@@ -29,19 +29,22 @@
 | Phase 2 — admin users | DONE | `admin_repository.dart` RPCs + `admin_users_screen.dart` role/company edit, activate/suspend |
 | Phase 2 — branding/settings | DONE | splash/about/credit + `AppTheme` Day/Night/Sunlight with 48dp targets |
 | Phase 2 — platform-conditional DB | DONE | `data/local/connection/{stub,native,web}.dart`; web uses `drift/web.dart` |
-| Phase 2 — CI green | DONE | run **47460484524**: Database ✅, Dart Shared ✅, Flutter Analyze ✅, Flutter tests ✅, Build web ✅ |
-| Phase 2 — DAO tests | ADDED | `test/content_dao_test.dart`, `test/outbox_dao_test.dart`; run pending |
+| Phase 2 — CI green | DONE | run **47462246067**: Database ✅, Dart Shared ✅, Flutter Analyze ✅, **30 tests ✅**, Build web ✅ |
+| Phase 2 — Drift DAO tests | DONE | `content_dao_test.dart` (7), `outbox_dao_test.dart` (7) against in-memory SQLite |
+| Phase 2 — client sync engine | DONE | `sync_engine.dart` + `supabase_sync_remote.dart`; 9 tests: backoff, terminal conflict, safe delta cursor |
+| Phase 2 — auth/UI widget tests | DONE | `login_screen_test.dart` (7): RTL, validation, failure banner, guest gate, password reset |
+| Phase 2 — docs/ADR evidence | DONE | `docs/spikes/phase2-sync.md` + ADR-002 updated with client test evidence |
 
 ### CI evidence (2026-12-05)
 
-Workflow `.github/workflows/ci.yml`, run **47460484524** (commit `f0ffbc6`):
-- **Database Tests** — SUCCESS (`reset.sh` + `load_perf.sh` + `run.sh`).
-- **Dart Shared Package** — SUCCESS (`dart analyze lib/` + `dart test/run_all.dart`).
+Workflow `.github/workflows/ci.yml`, run **47462246067** (commit `e424321`):
+- **Database Tests** — SUCCESS (`reset.sh` + `load_perf.sh` + `run.sh` → 12/12).
+- **Dart Shared Package** — SUCCESS (`dart analyze lib/` + `dart test/run_all.dart` → 36/36).
 - **Flutter App** — SUCCESS:
   - Get dependencies ✅
   - Generate Drift code (`dart run build_runner build --delete-conflicting-outputs`) ✅
   - Analyze (`flutter analyze --no-fatal-infos --no-fatal-warnings`) ✅
-  - Run tests ✅ (no `test/` at that commit)
+  - Run tests (`flutter test`) ✅ — **🎉 30 tests passed**
   - Build web (`flutter build web --release`) ✅
 - Flutter SDK on CI: `stable` (3.50.2 line). Local aarch64 host has no Flutter SDK;
   CI is the Flutter build/test runner.
@@ -71,19 +74,24 @@ cd /root/workspace/packages/shared && dart test/run_all.dart
 
 ## [ACTIVE_TASK]
 
-Phase 2 completion (~90%):
-1. Confirm new Drift DAO tests run green in CI (`flutter test` now non-empty).
-2. Implement the client sync service: `OutboxStore` → Supabase `apply_wir_patch`
-   RPC, `OutboxPolicy` backoff, conflict → needs-attention UI, delta pull using
-   `sync_cursors` (server contract already proven by t12).
-3. Flutter Web 5k-row dashboard spike (`docs/spikes/flutter-web-5k.md`) and
-   update ADR-003 from evidence. Web runtime needs `sql.js` assets for
-   `drift/web.dart`; build itself is already green.
+Phase 2 is complete except the Flutter Web 5k spike, which is hardware-blocked (real browser/
+mid-range laptop not available; see `docs/spikes/flutter-web-5k.md`, status **UNRUN**). The CI web
+release build is green but does not measure render/scroll thresholds.
+
+Next implementation: **Phase 3** per `docs/spec/21-execution-phases-gates.md` —
+projects/roads/basins/stations/typical sections/BOQ, WIR form + segments + lifecycle + chain +
+overlap + prerequisites + comments + progress views + push notifications.
+
+Planned Phase 3 slices (each ends with CI evidence):
+1. Project/road browser backed by the Drift cache (empty/offline states, Arabic RTL).
+2. Stationing/typical-section/BOQ forms validated by `packages/shared`.
+3. WIR draft form + segment editor calling the existing server lifecycle RPCs.
+4. Comments/attachments hooks; progress views from the cached/server views.
 
 ## [NEXT_PHASE]
 
-Phase 3 per `docs/MASTER_SPEC.md` §21 (project/road/stationing CRUD + map shell),
-after Phase 2 sync client + web spike are closed.
+Phase 3 as above. Gates: R1 after Phase 6 (Arabic PDF + QR verification + offline sync),
+R2 after Phase 8, R3 after Phase 11, each requiring recorded evidence.
 
 ## [SCHEMA_DEFINITIONS]
 
@@ -136,17 +144,19 @@ Server RPCs already present: `apply_wir_patch`, `admin_update_account`,
 - No local Flutter SDK on aarch64 (`/opt/dart-sdk-arm64` is Dart-only). Flutter
   analyze/test/build evidence comes from CI only.
 - No Supabase project/credentials; local PostgreSQL 16 + PostGIS is the DB evidence source.
+  `SupabaseSyncRemote` is compiled/analyzed but not integration-tested against a live project.
 - `drift/web.dart` runtime needs `sql.js`/wasm assets in `web/`; compile/build is green,
   full web runtime is a Phase 2 web-spike item.
 - No real-device airplane-mode/latency test yet; concurrent two-device race unproven.
+- Conflict rows are persisted and listed by the engine, but there is no in-app resolution screen yet.
 - `packages/shared` tests use `test/run_all.dart` (no pub.dev access locally).
 
 ## [PENDING_TASKS]
 
-1. CI: confirm `flutter test` (DAO tests) green; fix any DAO/generated-code issues.
-2. Client sync service + outbox badge + conflict resolution screen.
-3. Flutter Web 5k spike; update ADR-003.
-4. Phase 3: projects/roads/stationing CRUD + map shell.
+1. Phase 3: projects/roads/stationing/WIR form + progress UI (cache-first, Arabic RTL).
+2. In-app "Needs attention" sync screen wired to `OutboxDao` (Phase 3/4).
+3. Realtime subscriptions + live Supabase integration test once credentials exist.
+4. Flutter Web 5k spike on real hardware; update ADR-003 from measurements.
 5. Phases 4→11 per §21; gates R1 (after 6), R2 (after 8), R3 (after 11) with recorded evidence.
 6. Replace demo seed credentials with env-driven secrets before any live deploy.
 
@@ -162,4 +172,4 @@ export PATH="/opt/dart-sdk-arm64/bin:$PATH"
 cd /root/workspace/packages/shared && dart test/run_all.dart
 ```
 
-Next step: watch CI for the new DAO tests → implement sync service → web spike → Phase 3.
+Next step: start Phase 3 (project/road browser on the Drift cache) → then Phase 4+ per §21.

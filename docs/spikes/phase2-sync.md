@@ -1,12 +1,15 @@
-# Spike — Phase 2 sync server contract (`t12`)
+# Spike — Phase 2 sync contract
 
-- **Date:** 2026-12-04
-- **Status:** Server side **PASS**; client/device side **UNRUN**
-- **Scope:** `0012_sync_apply.sql` + `t12_sync_idempotency.sql`
-- **Decision:** ADR-002 accepted for the custom outbox (server contract only)
+- **Date:** 2026-12-05 (server evidence 2026-12-04)
+- **Status:** Server side **PASS** (`t12`); client engine **unit-tested** (30 Flutter tests);
+  real-device/airplane mode, Realtime and a conflict screen remain **UNRUN**
+- **Scope:** `0012_sync_apply.sql` + `t12_sync_idempotency.sql`; Flutter `SyncEngine`,
+  `SupabaseSyncRemote`, Drift `OutboxDao`/`ContentDao`
+- **Decision:** ADR-002 accepted for the custom outbox (server contract + client engine)
 
-This log records only what the local PostgreSQL RLS suite actually ran. It does not claim Flutter,
-Drift, Realtime, real-device offline behaviour or a conflict UI — none of those exist yet.
+This log records what actually ran. The server section is the local PostgreSQL RLS suite. The
+client section is `flutter test` in CI against real in-memory SQLite. It does **not** claim a real
+device, airplane mode, Realtime, or a finished conflict screen.
 
 ## Commands
 
@@ -86,29 +89,61 @@ By inspection of `0012_sync_apply.sql`, beyond the assertions above:
 - A key replayed by another user, or for another entity, is rejected.
 - `sync_delta` orders by `seq` and clamps `p_limit` to 1..1000.
 
+## Client engine evidence (2026-12-05)
+
+CI run **47462246067** (`.github/workflows/ci.yml`, Flutter job) ran
+`dart run build_runner build --delete-conflicting-outputs`, `flutter analyze`, and `flutter test`:
+
+```text
+apps/app/test/sync_engine_test.dart     9 tests  ✅
+apps/app/test/outbox_dao_test.dart      7 tests  ✅
+apps/app/test/content_dao_test.dart     7 tests  ✅
+apps/app/test/login_screen_test.dart     7 tests  ✅
+🎉 30 tests passed.
+```
+
+What the client tests prove (all against a real in-memory SQLite database through Drift):
+
+| # | Guarantee | Test |
+|---|---|---|
+| 1 | A queued `patch_wir` is sent with the same idempotency key and the caller's `base_version`, and an `applied` result stores the server version | `drain sends a WIR patch…` |
+| 2 | A transport error persists `pending` + attempts/backoff and the item is not due until the delay elapses | `a transport failure is retried with backoff…` |
+| 3 | A server `conflict` becomes `needsAttention`, is excluded from `due()` and appears in `listNeedsAttention()` | `a server conflict becomes needsAttention…` |
+| 4 | Retries stop at `maxAttempts` and are classified as a conflict, not an endless retry | `retries stop after maxAttempts…` |
+| 5 | An unsupported outbox operation fails locally without calling the server | `an unsupported operation fails locally…` |
+| 6 | Delta pages apply in `seq` order before the cursor advances | `pull applies every delta in order…` |
+| 7 | A failing applier leaves the cursor untouched so the page replays safely | `a failing applier leaves the cursor untouched…` |
+| 8 | An empty page never moves the cursor | `pull with an empty page…` |
+| 9 | The patch builder rejects empty/unsupported fields and bad versions before queueing | `buildWirPatchEntry rejects…` |
+| 10 | The DAO persists the policy result verbatim and never double-counts attempts | `outbox_dao_test.dart` |
+
+`SupabaseSyncRemote` maps the same calls to the RPCs proven by `t12`
+(`apply_wir_patch`, `sync_delta`, `sync_advance_cursor`). It is compiled and analyzed in CI but has
+**not** been exercised against a live Supabase project.
+
 ## Limitations — not proven here
 
 | Area | Why it is not covered |
 |---|---|
 | Concurrency | `t12` is a single session calling functions sequentially. The advisory lock and unique index are designed for races, but no two-connection simultaneous replay is exercised. |
 | Real offline | No Android/iOS device, no airplane mode, no app kill/restart, no background retry. |
-| Flutter/Drift outbox | No client sync code exists; no Flutter test has been run and none is claimed. |
+| Live Supabase | `SupabaseSyncRemote` has no integration test against a deployed project; only the wire mapping is compiled. |
 | Realtime | No subscription; only cursor-based pull is tested. |
-| Conflict UI | Only the JSON `conflict` result is tested. "Needs attention", re-read and resolve flows are not built. |
+| Conflict screen | The engine persists `needsAttention` and lists it; no in-app resolution screen yet. |
 | Review decisions | `apply_wir_patch` covers WIR editable fields; approval/decision versioning is not tested. |
 | Attachments | Photo capture/upload/replay is not part of `0012` or `t12`. |
-| Latency and queue | No 3G profile, no 100-op queue, no retry/backoff timing, no queue cap. |
+| Latency and queue | No 3G profile, no 100-op queue measured, no queue cap. Backoff logic is unit-tested only. |
 | Pruning | The planned 90-day `sync_changes` pruning job is not implemented or tested. |
 | Scale | One project fixture; no large-delta pagination or cursor-gap test. |
 | Test count semantics | `RESULT: 12 passed` counts files; `t12` itself contains 27 `tests.*` assertion calls. |
 
 ## Next evidence needed
 
-1. Client outbox in Flutter/Drift with the same idempotency key across retries and app restart.
-2. A two-connection replay test for the same key, plus a stale-version race.
-3. A real-device airplane-mode run: WIR draft + sand cone + 2 photos, then reconnect.
-4. Conflict UI path from `conflict` payload to "Needs attention" and recovery.
-5. Realtime wake-up scoped to the user's projects.
-6. p95 push+pull on a throttled 3G profile for a 100-op queue.
+1. A two-connection replay test for the same key, plus a stale-version race.
+2. A real-device airplane-mode run: WIR draft + sand cone + 2 photos, then reconnect.
+3. Conflict screen path from a `needsAttention` row to user-visible recovery.
+4. Realtime wake-up scoped to the user's projects.
+5. p95 push+pull on a throttled 3G profile for a 100-op queue.
+6. A live-Supabase integration test of `SupabaseSyncRemote`.
 
 Update ADR-002 and `PROJECT_STATE.md` only when those produce recorded results.

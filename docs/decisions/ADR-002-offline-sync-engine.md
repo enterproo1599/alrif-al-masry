@@ -1,10 +1,11 @@
 # ADR-002 — Offline sync engine
 
 - **Status:** **Accepted** — custom PostgreSQL outbox + delta feed is the Phase 2 implementation.
-  **Acceptance is limited to the server-side contract proven by `t12` (2026-12-04: 12/12 PASS).**
-  Client/device behaviour (Flutter/Drift outbox, Realtime, conflict UI, airplane mode) remains
-  **unproven and is explicitly out of scope** for this ADR acceptance.
-- **Date:** 2026-12-04
+  Acceptance covers the server contract proven by `t12` (2026-12-04: 12/12 PASS) **and** the Flutter
+  client engine proven by 30 CI tests (2026-12-05: `flutter test` 30/30 PASS). Real-device airplane
+  mode, live Supabase, Realtime and a conflict resolution screen remain **unproven and out of scope**
+  for this acceptance.
+- **Date:** 2026-12-04 (client engine evidence 2026-12-05)
 - **Deciders:** Lead Architect, Flutter lead, Critic/Security
 - **Related:** `docs/MASTER_SPEC.md` §16, `docs/spec/16-offline-sync.md`, ADR-001, ADR-004,
   `docs/spikes/phase2-sync.md`
@@ -25,9 +26,12 @@ The database has the server half of a custom design:
 
 `0012_sync_apply.sql` adds `apply_wir_patch`, `sync_delta` and `sync_advance_cursor`. On
 2026-12-04 the RLS suite ran with `RESULT: 12 passed, 0 failed`; `t12_sync_idempotency` exercises
-this server contract. There is still **no Flutter/Drift client sync code**, no real-device offline
-run, no Realtime subscription and no conflict UI. This ADR therefore accepts the server design for
-Phase 2 implementation without claiming those client/device outcomes.
+this server contract. The Flutter client engine (`SyncEngine`, `SupabaseSyncRemote`, Drift
+`OutboxDao`) now exists and passed 30 `flutter test` cases in CI run 47462246067 (2026-12-05),
+including retry/backoff, terminal conflicts and safe cursor advance. There is still **no real-device
+offline run, no Realtime subscription, no conflict resolution screen and no live-Supabase integration
+test**. This ADR therefore accepts the server design and the unit-tested client engine without
+claiming those outcomes.
 
 ## Decision
 
@@ -39,9 +43,10 @@ Acceptance is scoped as follows:
 
 1. Server-side idempotency, optimistic concurrency, conflict reporting, delta/cursor isolation and
    company-scoped RLS are accepted from `t12` evidence.
-2. Client behaviour (Drift outbox, retries/backoff, app restart, real airplane mode), Realtime
-   hints, conflict UI, latency and pruning **remain open**. They do not block starting the Phase 2
-   client, but they must pass before field sign-off.
+2. The Flutter client engine (push with backoff, conflict terminality, delta pull with safe cursor
+   advance) is accepted from 30 CI tests. Real-device behaviour (app restart, airplane mode),
+   Realtime hints, a conflict resolution screen, latency and pruning **remain open**. They do not
+   block Phase 3, but must pass before field sign-off.
 3. If an open item fails, treat it as a defect to fix in this design, not as silent acceptance.
 
 Design constraints:
@@ -68,12 +73,13 @@ Design constraints:
 | **Cursor** | Per-profile, monotonic, isolated | Concurrent cursor writes not raced |
 | **Authentication gates** | Anonymous/inactive rejected; patch allow-list | — |
 | **Advisory locking** | `pg_advisory_xact_lock` serializes same key | Race under load not tested |
-| **Flutter/Drift outbox** | — | No client code, no background retry, no app restart survival |
+| **Flutter/Drift outbox** | `OutboxDao` + `OutboxStore` contract; 7 Drift tests (due ordering, idempotent enqueue, sending/applied, policy persistence, terminal conflict, counts) | App-kill/restart and background retry not run; live Supabase call not integration-tested |
+| **Client sync engine** | `SyncEngine` drains `patch_wir` with backoff, terminal conflict handling and delta pull with cursor-safe apply; 9 tests | No Realtime, no conflict screen, no 100-op/3G measurement |
 | **Airplane mode / real device** | — | No offline run, no photo/attachment sync |
 | **Realtime** | — | No subscription implemented or tested |
-| **Conflict UI** | — | No "Needs attention" screen or resolve flow |
+| **Conflict UI** | Engine persists `needsAttention` and lists it; a future screen can read it | No in-app "Needs attention" screen or resolve flow |
 | **Attachments/photos** | — | Storage upload, downsizing, outbox replay |
-| **Latency / queue / pruning** | — | No 3G measurement, no 100-op queue, no backoff/cap, no 90-day pruning job |
+| **Latency / queue / pruning** | Backoff/terminality unit-tested | No 3G measurement, no 100-op queue, no queue cap, no 90-day pruning job |
 
 ## What `t12` proves (server contract)
 
@@ -102,9 +108,9 @@ Additionally, by inspection of `0012_sync_apply.sql` (not all separately asserte
 | Area | Current state |
 |---|---|
 | Real device offline | No airplane-mode run, no app restart, no background retry on Android/iOS. |
-| Flutter/Drift outbox | No client implementation; no Flutter test has run. Do not cite Flutter tests. |
+| Live Supabase | `SupabaseSyncRemote` maps the three RPCs but no deployed-project integration test exists. |
 | Realtime | No subscription implemented or tested; current pull is cursor polling only. |
-| Conflict UI | No "Needs attention" screen or recover/resolve flow; only the server conflict payload exists. |
+| Conflict screen | The engine persists and lists `needsAttention`; no "Needs attention" screen or resolve flow. |
 | Concurrent races | `pg_advisory_xact_lock` + unique index are designed for it, but `t12` is sequential. No two-connection race test. |
 | Review-decision conflicts | `apply_wir_patch` covers WIR editable fields; approval/decision versioning is not exercised. |
 | Attachments/photos | Storage upload, downsizing and outbox replay for attachments are out of scope of `0012`/`t12`. |
@@ -117,10 +123,10 @@ Additionally, by inspection of `0012_sync_apply.sql` (not all separately asserte
 |---|---|---|
 | 1 | Company isolation | **Partially proven (server).** Cross-company/guest writes and delta reads proven; queued ops and client cache not. |
 | 2 | Idempotency | **Partially proven (server).** One-key replay proven; 100-retry and concurrent-race variants not. |
-| 3 | Conflict handling | **Server half proven.** Conflict result is lossless and returns the server version; visible/recoverable UI not built. |
+| 3 | Conflict handling | **Server + engine proven.** Conflict result is lossless; the client persists it as terminal `needsAttention`; no resolution screen yet. |
 | 4 | Offline completeness | **Not proven.** Requires a real device with a WIR + sand cone + 2 photos. |
 | 5 | Latency | **Not measured.** p95 push+pull < 5 s on 3G for a 100-op queue. |
-| 6 | Flutter support | **Not proven.** No Drift/background-restart client exists. |
+| 6 | Flutter support | **Partially proven.** Drift outbox + sync engine pass 30 CI tests; app-kill/background retry and live Supabase are not proven. |
 | 7 | Cost/portability | **Met by design.** No mandatory vendor; standard Postgres/Supabase primitives. |
 | 8 | Operations | **Not proven.** Retry/backoff, queue cap, pruning and observability still to build. |
 
@@ -165,9 +171,13 @@ vendor's sync path before use.
 - `0012_sync_apply.sql` defines `apply_wir_patch`, `sync_delta`, `sync_advance_cursor`.
 - `supabase/rls_tests/t12_sync_idempotency.sql` proves the server contract; suite result on
   2026-12-04: `RESULT: 12 passed, 0 failed`.
+- `apps/app/lib/data/sync/sync_engine.dart`, `supabase_sync_remote.dart` and
+  `apps/app/lib/data/local/daos/outbox_dao.dart` implement the client engine.
+- `apps/app/test/sync_engine_test.dart`, `outbox_dao_test.dart`, `content_dao_test.dart` and
+  `login_screen_test.dart` pass in CI run 47462246067 (2026-12-05): `🎉 30 tests passed`.
 - `docs/spikes/phase2-sync.md` records commands, step-by-step results and limitations.
 - `docs/spikes/flutter-web-5k.md` / ADR-003 cover the separate Flutter Web question.
-- No Flutter/Supabase CLI client run exists; **no Flutter test result is claimed**.
+- No real-device or live-Supabase client run exists; **no such result is claimed**.
 
 ## Revisit trigger
 
