@@ -400,3 +400,33 @@ class _WirPatch {
     );
   }
 }
+
+/// Operations that map to lifecycle RPCs (create/submit/decide).
+const Set<String> wirLifecycleOperations = {
+  'create_wir',
+  'submit_wir',
+  'decide_wir',
+};
+
+class _WirLifecycle {
+  const _WirLifecycle({
+    required this.payload,
+    required this.expectedVersion,
+  });
+
+  final Map<String, dynamic> payload;
+  final int expectedVersion;
+
+  static _WirLifecycle? tryParse(OutboxEntry entry) {
+    if (!wirLifecycleOperations.contains(entry.operation)) return null;
+    if (entry.entity != 'wirs' && entry.entity != 'wir') return null;
+    final payload = entry.payload;
+    final version = entry.baseVersion;
+    if (payload is! Map) return null;
+    if (version == null || version < 1) return null;
+    return _WirLifecycle(
+      payload: Map<String, dynamic>.from(payload),
+      expectedVersion: version,
+    );
+  }
+}
