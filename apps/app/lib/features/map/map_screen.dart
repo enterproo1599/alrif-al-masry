@@ -217,9 +217,6 @@ class _MapScreenState extends State<MapScreen> {
               initialZoom: 10,
               minZoom: 3,
               maxZoom: 19,
-              interactionOptions: const InteractionOptions(
-                flags: InteractiveFlag.all,
-              ),
             ),
             children: [
               if (_showOfflineLayer &&

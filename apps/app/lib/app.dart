@@ -344,6 +344,16 @@ class DashboardScreen extends StatelessWidget {
               ),
             ),
           ),
+          if (database != null)
+            IconButton(
+              icon: const Icon(Icons.map_outlined),
+              tooltip: 'الخريطة',
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => MapScreen(database: database!),
+                ),
+              ),
+            ),
           if (database != null) SyncStatusAppBarAction(database: database!),
           if (database != null && !user.isAnonymous)
             IconButton(
