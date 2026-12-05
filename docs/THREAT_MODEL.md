@@ -144,8 +144,21 @@
 - [x] Audit append-only and admin-only read tested (`t07`).
 - [x] RLS performance at 100k rows tested (`t09`).
 - [x] Sand-cone/ASTM correction validated against hand calculations (`t10`).
+- [ ] **Performance tests (Phase 11):**
+  - [ ] Cold start <3s on 3GB RAM Android.
+  - [ ] 60fps on 5000-row lists.
+  - [ ] Map smooth with 10000 vertices.
+  - [ ] Offline WIR+sand-cone+photos cycle.
+  - [ ] 100k RLS performance <100ms.
 - [ ] Storage bucket policies + signed URL tests (Phase 6).
 - [ ] Realtime/export/AI isolation tests (Phases 3, 8, 10).
 - [ ] Auth rate limit, session revoke and MFA tests (Phase 2).
 - [ ] QR signature/revocation and PDF hash verification tests (Phase 6).
 - [ ] Backup restore drill recorded with time and row/object counts (Phase 11).
+- [ ] **Security audit (Phase 11):**
+  - [ ] RLS on every table.
+  - [ ] No service-role keys in client code.
+  - [ ] PII scrubbed from logs.
+  - [ ] Encrypted local DB.
+  - [ ] HTTPS only.
+  - [ ] JWT claims re-validated.

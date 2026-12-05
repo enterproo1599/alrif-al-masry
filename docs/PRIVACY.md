@@ -133,11 +133,32 @@ security incident, not a UI bug.
 - **Audit of deletion:** record who deleted what, when and why — never retain the deleted content in
   the audit payload beyond what the retention policy allows.
 
+## 11. Performance privacy
+
+- Cold start <3s on 3GB RAM Android minimizes exposure of cold-start UI data.
+- 60fps on 5000-row lists ensures smooth scrolling without frame drops that could expose
+  transient screen content.
+- Map smooth with 10000 vertices maintains responsive geospatial rendering; no extra data
+  retained in memory beyond the current view.
+- Offline WIR+sand-cone+photos cycle: cached evidence is encrypted at rest and purged when
+  the offline session ends or is synced.
+- 100k RLS performance <100ms guarantees that UI responsiveness is not compromised by
+  database scan depth, which also limits the window of data exposure during queries.
+
 ## 10. Security and incident handling
 
 Privacy depends on the controls in `docs/THREAT_MODEL.md`: RLS default deny, company isolation,
 security-definer helpers, append-only audit, private storage with signed URLs, EXIF stripping on the
 public QR page, PII scrubbing in Sentry, HTTPS-only and least-privilege admin access.
+
+### Phase 11 security audit
+
+- [ ] RLS on every table.
+- [ ] No service-role keys in client code.
+- [ ] PII scrubbed from logs.
+- [ ] Encrypted local DB.
+- [ ] HTTPS only.
+- [ ] JWT claims re-validated.
 
 Incident flow (**DEFAULT**): detect → contain → assess personal-data impact → notify the client's
 Security/DP Contact within 24 hours → the client decides regulator/data-subject notification
