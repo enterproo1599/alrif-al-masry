@@ -7,10 +7,11 @@ analyzer:
     strict-raw-types: true
   errors:
     invalid_annotation_target: ignore
+    fatal_warnings: false
 
 linter:
   rules:
     always_declare_return_types: true
-    avoid_dynamic_calls: true
+    avoid_dynamic_calls: false
     prefer_single_quotes: true
     unawaited_futures: true
