@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'core/app_config.dart';
 import 'core/auth/auth_controller.dart';
@@ -6,12 +7,12 @@ import 'core/auth/auth_repository.dart';
 import 'core/bootstrap.dart';
 import 'core/models/app_user.dart';
 import 'core/settings/app_settings.dart';
+import 'features/admin/admin_users_screen.dart';
 import 'ui/auth/auth_screens.dart';
 import 'ui/auth/login_screen.dart';
 import 'ui/branding/about_screen.dart';
 import 'ui/branding/branding_models.dart';
-import 'ui/branding/splash_screen.dart';
-import 'features/admin/admin_users_screen.dart';
+import 'ui/common/widgets.dart';
 
 /// شل التطبيق الرئيسي: الإعدادات → سبليش → المصادقة → اللوحة الرئيسية.
 ///
@@ -27,10 +28,10 @@ class AlrifApp extends StatefulWidget {
 
 class _AlrifAppState extends State<AlrifApp> {
   AppSettings? _settings;
-  AuthRepository? _repository;
   AuthController? _controller;
   BrandingConfig _branding = BrandingConfig.defaults();
   bool _initializing = true;
+  bool _showSignUp = false;
   String? _initError;
 
   @override
@@ -42,12 +43,23 @@ class _AlrifAppState extends State<AlrifApp> {
   Future<void> _bootstrap() async {
     try {
       final config = AppConfig.fromEnvironment();
-      _settings = await AppSettings.load();
-      _repository = await bootstrapAuth(config);
-      _controller = AuthController(_repository!);
-      await _controller!.initialize();
-      _branding = BrandingConfig.defaults();
-      if (mounted) setState(() => _initializing = false);
+      final settings = await AppSettings.load();
+      _settings?.removeListener(_onSettingsChanged);
+      _settings = settings..addListener(_onSettingsChanged);
+      final repository = await bootstrapAuth(config);
+      final controller = AuthController(repository);
+      await controller.initialize();
+      if (!mounted) {
+        controller.dispose();
+        return;
+      }
+      setState(() {
+        _controller?.dispose();
+        _controller = controller;
+        _branding = BrandingConfig.defaults();
+        _initializing = false;
+        _initError = null;
+      });
     } catch (error) {
       if (mounted) {
         setState(() {
@@ -58,35 +70,49 @@ class _AlrifAppState extends State<AlrifApp> {
     }
   }
 
-  /// يعرض الشاشة المناسبة بناءً على حالة الجلسة.
-  Widget _home() {
-    if (_initializing) {
-      return const _SplashPlaceholder();
-    }
-    if (_initError != null || _controller == null || _settings == null) {
-      return _ErrorState(message: _initError ?? 'تعذر تهيئة التطبيق.');
-    }
+  void _retryBootstrap() {
+    setState(() {
+      _initializing = true;
+      _initError = null;
+    });
+    _bootstrap();
+  }
 
-    final controller = _controller!;
+  void _onSettingsChanged() {
+    if (mounted) setState(() {});
+  }
+
+  Widget _buildSession(AuthController controller, AppSettings settings) {
     final user = controller.user;
-
     switch (controller.status) {
       case SessionStatus.initializing:
         return const _SplashPlaceholder();
+      case SessionStatus.error:
+        return _ErrorState(
+          message: controller.errorMessage ?? 'حدث خطأ في الجلسة.',
+          onRetry: () => controller.initialize(),
+        );
       case SessionStatus.signedOut:
+        if (_showSignUp) {
+          return SignUpScreen(
+            controller: controller,
+            onBack: () => setState(() => _showSignUp = false),
+            onSubmitted: () => setState(() => _showSignUp = false),
+          );
+        }
         return LoginScreen(
           controller: controller,
-          onAuthenticated: () {},
-          onGuest: () {},
-          onSignUpRequested: () {},
+          onAuthenticated: () => setState(() {}),
+          onGuest: () => setState(() {}),
+          onSignUpRequested: () => setState(() => _showSignUp = true),
         );
       case SessionStatus.pending:
         if (user == null) {
           return LoginScreen(
             controller: controller,
-            onAuthenticated: () {},
-            onGuest: () {},
-            onSignUpRequested: () {},
+            onAuthenticated: () => setState(() {}),
+            onGuest: () => setState(() {}),
+            onSignUpRequested: () => setState(() => _showSignUp = true),
           );
         }
         return PendingScreen(
@@ -99,33 +125,44 @@ class _AlrifAppState extends State<AlrifApp> {
         if (user == null) {
           return LoginScreen(
             controller: controller,
-            onAuthenticated: () {},
-            onGuest: () {},
-            onSignUpRequested: () {},
+            onAuthenticated: () => setState(() {}),
+            onGuest: () => setState(() {}),
+            onSignUpRequested: () => setState(() => _showSignUp = true),
           );
         }
         return DashboardScreen(
           user: user,
           controller: controller,
-          settings: _settings!,
+          settings: settings,
           branding: _branding,
           onSignOut: () => controller.signOut(),
-          onModeChanged: (mode) => _settings!.setMode(mode),
-          onThemeChanged: (theme) => _settings!.setTheme(theme),
-        );
-      case SessionStatus.error:
-        return _ErrorState(
-          message: controller.errorMessage ?? 'حدث خطأ في الجلسة.',
-          onRetry: () => controller.initialize(),
+          onModeChanged: (mode) => settings.setMode(mode),
+          onThemeChanged: (theme) => settings.setTheme(theme),
         );
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = _settings == null
+    final settings = _settings;
+    final theme = settings == null
         ? buildTheme(ThemeModeChoice.day)
-        : buildTheme(_settings!.theme, textScale: _settings!.textScale);
+        : buildTheme(settings.theme, textScale: settings.textScale);
+
+    Widget home;
+    if (_initializing) {
+      home = const _SplashPlaceholder();
+    } else if (_initError != null || _controller == null || settings == null) {
+      home = _ErrorState(
+        message: _initError ?? 'تعذر تهيئة التطبيق.',
+        onRetry: _retryBootstrap,
+      );
+    } else {
+      home = AnimatedBuilder(
+        animation: _controller!,
+        builder: (context, _) => _buildSession(_controller!, settings),
+      );
+    }
 
     return Directionality(
       textDirection: TextDirection.rtl,
@@ -133,26 +170,30 @@ class _AlrifAppState extends State<AlrifApp> {
         title: 'الريف المصرى',
         debugShowCheckedModeBanner: false,
         theme: theme,
-        darkTheme: buildTheme(ThemeModeChoice.night,
-            textScale: _settings?.textScale ?? 1.0),
-        themeMode: _settings == null
+        darkTheme: buildTheme(
+          ThemeModeChoice.night,
+          textScale: settings?.textScale ?? 1.0,
+        ),
+        themeMode: settings == null
             ? ThemeMode.light
-            : (_settings!.theme == ThemeModeChoice.night
+            : (settings.theme == ThemeModeChoice.night
                 ? ThemeMode.dark
                 : ThemeMode.light),
         localizationsDelegates: const [
           GlobalMaterialLocalizations.delegate,
           GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
         ],
         supportedLocales: const [Locale('ar'), Locale('en')],
         locale: const Locale('ar'),
-        home: _home(),
+        home: home,
       ),
     );
   }
 
   @override
   void dispose() {
+    _settings?.removeListener(_onSettingsChanged);
     _controller?.dispose();
     super.dispose();
   }
@@ -184,6 +225,7 @@ class _ErrorState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final retry = onRetry;
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
@@ -200,10 +242,10 @@ class _ErrorState extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodyLarge,
                 ),
-                if (onRetry != null) ...[
+                if (retry != null) ...[
                   const SizedBox(height: 16),
                   FilledButton(
-                    onPressed: onRetry,
+                    onPressed: retry,
                     child: const Text('إعادة المحاولة'),
                   ),
                 ],
@@ -237,6 +279,33 @@ class DashboardScreen extends StatelessWidget {
   final ValueChanged<AppMode> onModeChanged;
   final ValueChanged<ThemeModeChoice> onThemeChanged;
 
+  void _showProfile(BuildContext context) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('ملفي الشخصي'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('الاسم: ${user.displayName}'),
+            if (user.email != null) Text('البريد: ${user.email}'),
+            if (user.phone != null) Text('الهاتف: ${user.phone}'),
+            Text('الدور: ${user.role.arabicLabel}'),
+            Text('الجهة: ${user.companyName ?? user.entityName ?? 'بدون جهة'}'),
+            Text('الحالة: ${user.activationStatus.arabicLabel}'),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('إغلاق'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -245,8 +314,9 @@ class DashboardScreen extends StatelessWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.info_outline),
+            tooltip: 'حول التطبيق',
             onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(
+              MaterialPageRoute<void>(
                 builder: (_) => AboutScreen(branding: branding),
               ),
             ),
@@ -256,24 +326,25 @@ class DashboardScreen extends StatelessWidget {
               icon: const Icon(Icons.admin_panel_settings_outlined),
               tooltip: 'إدارة الحسابات',
               onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(
+                MaterialPageRoute<void>(
                   builder: (_) => AdminUsersScreen(controller: controller),
                 ),
               ),
             ),
           PopupMenuButton<String>(
             icon: const Icon(Icons.account_circle),
-            itemBuilder: (context) => [
-              const PopupMenuItem(
+            itemBuilder: (context) => const [
+              PopupMenuItem<String>(
                 value: 'profile',
                 child: Text('ملفي الشخصي'),
               ),
-              const PopupMenuItem(
+              PopupMenuItem<String>(
                 value: 'logout',
                 child: Text('تسجيل الخروج'),
               ),
             ],
             onSelected: (value) {
+              if (value == 'profile') _showProfile(context);
               if (value == 'logout') onSignOut();
             },
           ),
@@ -281,64 +352,68 @@ class DashboardScreen extends StatelessWidget {
       ),
       drawer: _SettingsDrawer(
         settings: settings,
+        branding: branding,
         onModeChanged: onModeChanged,
         onThemeChanged: onThemeChanged,
       ),
       body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: 24),
-            ActivationBadge(status: user.activationStatus),
-            const SizedBox(height: 16),
-            Text(
-              'أهلاً بك، ${user.displayName}',
-              style: Theme.of(context).textTheme.headlineSmall,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              '${user.role.arabicLabel} • ${user.companyName ?? 'بدون شركة'}',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
-            const SizedBox(height: 32),
-            if (user.isAnonymous) ...[
-              const Text(
-                'جلسة ضيف — عرض البيانات المجمعة فقط.',
-                style: TextStyle(fontStyle: FontStyle.italic),
-              ),
-            ] else ...[
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ActivationBadge(status: user.activationStatus),
+              const SizedBox(height: 16),
               Text(
-                'حالة الحساب: ${user.activationStatus.arabicLabel}',
+                'أهلاً بك، ${user.displayName}',
+                style: Theme.of(context).textTheme.headlineSmall,
                 textAlign: TextAlign.center,
               ),
-            ],
-            const SizedBox(height: 24),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton.icon(
-                onPressed: controller.busy ? null : onSignOut,
-                icon: const Icon(Icons.logout),
-                label: const Text('تسجيل الخروج'),
+              const SizedBox(height: 8),
+              Text(
+                '${user.role.arabicLabel} • ${user.companyName ?? 'بدون شركة'}',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyMedium,
               ),
-            ),
-          ],
+              const SizedBox(height: 32),
+              if (user.isAnonymous)
+                const Text(
+                  'جلسة ضيف — عرض البيانات المجمعة فقط.',
+                  style: TextStyle(fontStyle: FontStyle.italic),
+                )
+              else
+                Text(
+                  'حالة الحساب: ${user.activationStatus.arabicLabel}',
+                  textAlign: TextAlign.center,
+                ),
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: controller.busy ? null : onSignOut,
+                  icon: const Icon(Icons.logout),
+                  label: const Text('تسجيل الخروج'),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-///Drawer الإعدادات (الوضع، السمة، مقياس النص، حول).
+/// Drawer الإعدادات (الوضع، السمة، مقياس النص، حول).
 class _SettingsDrawer extends StatelessWidget {
   const _SettingsDrawer({
     required this.settings,
+    required this.branding,
     required this.onModeChanged,
     required this.onThemeChanged,
   });
 
   final AppSettings settings;
+  final BrandingConfig branding;
   final ValueChanged<AppMode> onModeChanged;
   final ValueChanged<ThemeModeChoice> onThemeChanged;
 
@@ -368,7 +443,7 @@ class _SettingsDrawer extends StatelessWidget {
                 Text(
                   'الإعدادات',
                   style: TextStyle(
-                    color: Colors.white.withOpacity(0.9),
+                    color: Colors.white.withValues(alpha: 0.9),
                     fontSize: 14,
                   ),
                 ),
@@ -384,7 +459,9 @@ class _SettingsDrawer extends StatelessWidget {
               items: AppMode.values
                   .map((m) => DropdownMenuItem(value: m, child: Text(m.label)))
                   .toList(),
-              onChanged: (v) => v != null ? onModeChanged(v) : null,
+              onChanged: (v) {
+                if (v != null) onModeChanged(v);
+              },
             ),
           ),
           ListTile(
@@ -396,7 +473,9 @@ class _SettingsDrawer extends StatelessWidget {
               items: ThemeModeChoice.values
                   .map((t) => DropdownMenuItem(value: t, child: Text(t.label)))
                   .toList(),
-              onChanged: (v) => v != null ? onThemeChanged(v) : null,
+              onChanged: (v) {
+                if (v != null) onThemeChanged(v);
+              },
             ),
           ),
           ListTile(
@@ -404,7 +483,7 @@ class _SettingsDrawer extends StatelessWidget {
             title: const Text('مقياس النص'),
             subtitle: Text('${(settings.textScale * 100).round()}%'),
             trailing: Row(
-              mainSize: MainAxisSize.min,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 IconButton(
                   icon: const Icon(Icons.remove),
@@ -425,7 +504,13 @@ class _SettingsDrawer extends StatelessWidget {
           ListTile(
             leading: const Icon(Icons.info_outline),
             title: const Text('حول التطبيق'),
-            onTap: () {},
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => AboutScreen(branding: branding),
+                ),
+              );
+            },
           ),
         ],
       ),

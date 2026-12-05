@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/settings/app_settings.dart';
 import '../common/widgets.dart';
 import 'branding_models.dart';
+import 'splash_screen.dart';
 
 /// شاشة "حول" تعرض التذييل الثابت وغير القابل للإزالة، وإعدادات العرض الحالية.
 class AboutScreen extends StatelessWidget {

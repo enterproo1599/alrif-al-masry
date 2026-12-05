@@ -38,7 +38,7 @@ class SupabaseAuthRepository implements AuthRepository {
 
   @override
   Stream<AppUser?> get authChanges async* {
-    yield* _client.auth.onAuthStateChange.asyncMap<AppUser?>((sb.AuthStateChangeEvent event) async {
+    yield* _client.auth.onAuthStateChange.asyncMap<AppUser?>((sb.AuthState event) async {
       if (event.session == null) return null;
       return _loadProfile(event.session!.user.id);
     });

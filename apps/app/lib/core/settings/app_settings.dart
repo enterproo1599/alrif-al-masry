@@ -185,7 +185,6 @@ class AppTheme {
       ),
       textTheme: _textTheme(brightness, textScale),
       primaryTextTheme: _textTheme(brightness, textScale),
-      bodyTextTheme: _textTheme(brightness, textScale),
       scaffoldBackgroundColor: background,
       cardColor: surface,
       dividerColor: onSurface.withValues(alpha: 0.12),
@@ -371,7 +370,8 @@ class AppTheme {
     );
   }
 
-  static _ButtonThemeData _elevatedButtonTheme(Color primary, Color onPrimary) {
+  static ElevatedButtonThemeData _elevatedButtonTheme(
+      Color primary, Color onPrimary) {
     return ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
         backgroundColor: primary,
@@ -383,7 +383,8 @@ class AppTheme {
     );
   }
 
-  static _ButtonThemeData _filledButtonTheme(Color primary, Color onPrimary) {
+  static FilledButtonThemeData _filledButtonTheme(
+      Color primary, Color onPrimary) {
     return FilledButtonThemeData(
       style: FilledButton.styleFrom(
         backgroundColor: primary,
@@ -395,7 +396,7 @@ class AppTheme {
     );
   }
 
-  static _ButtonThemeData _outlinedButtonTheme(
+  static OutlinedButtonThemeData _outlinedButtonTheme(
       Color primary, Color surface, Color onSurface) {
     return OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
@@ -409,7 +410,7 @@ class AppTheme {
     );
   }
 
-  static _ButtonThemeData _textButtonTheme(Color primary) {
+  static TextButtonThemeData _textButtonTheme(Color primary) {
     return TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: primary,

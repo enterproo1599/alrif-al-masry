@@ -16,7 +16,7 @@ class AdminRepository {
         .from('profiles')
         .select('*, companies(id, name, code)')
         .order('created_at', ascending: false);
-    return (rows as List).map(AppUser.fromProfileJson).toList();
+    return rows.map(AppUser.fromProfileJson).toList();
   }
 
   /// Updates a profile's role, company, and entity name. Super-admin only.
@@ -64,7 +64,7 @@ class AdminRepository {
 
   /// Returns true when the current session's profile is a super admin.
   Future<bool> amIAdmin() async {
-    final me = sb.Supabase.instance.client.auth.currentUser;
+    final me = _client.auth.currentUser;
     if (me == null) return false;
     final row = await _client
         .from('profiles')

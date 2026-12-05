@@ -4,6 +4,9 @@
 *.dart_tool/
 .pub/
 
+# Drift/generated code (regenerated in CI via build_runner)
+*.g.dart
+
 # IDE
 .idea/
 .vscode/

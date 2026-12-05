@@ -83,5 +83,7 @@ const kSplashDurationMin = Duration(milliseconds: 500);
 const kSplashDurationMax = Duration(seconds: 5);
 
 Duration clampSplashDuration(Duration duration) {
-  return duration.clamp(kSplashDurationMin, kSplashDurationMax);
+  if (duration < kSplashDurationMin) return kSplashDurationMin;
+  if (duration > kSplashDurationMax) return kSplashDurationMax;
+  return duration;
 }

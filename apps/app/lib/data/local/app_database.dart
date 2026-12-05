@@ -1,11 +1,14 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:alrif_shared/alrif_shared.dart' as shared;
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../sync/outbox_store.dart';
 import 'tables.dart';
 
 part 'app_database.g.dart';
@@ -69,44 +72,23 @@ LazyDatabase _openConnection() {
   });
 }
 
-String? _jsonPayloadOrNull(Object? value) {
-  if (value == null) return null;
-  if (value is String) return value;
-  return jsonEncode(value);
+/// Encodes the outbox payload for storage. Kept here so the DAO part files can
+/// use it without importing `dart:convert` themselves (parts cannot import).
+String encodeOutboxPayload(Map<String, dynamic> payload) => jsonEncode(payload);
+
+/// Decodes a stored outbox payload, tolerating legacy or empty values.
+Map<String, dynamic> decodeOutboxPayload(String? raw) {
+  if (raw == null || raw.trim().isEmpty) return const <String, dynamic>{};
+  final decoded = jsonDecode(raw);
+  if (decoded is Map<String, dynamic>) return decoded;
+  if (decoded is Map) return Map<String, dynamic>.from(decoded);
+  return const <String, dynamic>{};
 }
 
-String _jsonPayload(Object? value) => _jsonPayloadOrNull(value) ?? '{}';
-
-int? _toInt(Object? value) {
-  if (value is int) return value;
-  if (value is num) return value.toInt();
-  if (value is String) {
-    final parsedInt = int.tryParse(value);
-    if (parsedInt != null) return parsedInt;
-    return double.tryParse(value)?.toInt();
+/// Maps a stored string to the shared outbox enum, defaulting to pending.
+shared.OutboxStatus outboxStatusFromName(String name) {
+  for (final status in shared.OutboxStatus.values) {
+    if (status.name == name) return status;
   }
-  return null;
-}
-
-double? _toDouble(Object? value) {
-  if (value is num) return value.toDouble();
-  if (value is String) return double.tryParse(value);
-  return null;
-}
-
-bool? _toBool(Object? value) {
-  if (value is bool) return value;
-  if (value is num) return value != 0;
-  if (value is String) {
-    final normalized = value.trim().toLowerCase();
-    if (normalized == 'true' || normalized == '1') return true;
-    if (normalized == 'false' || normalized == '0') return false;
-  }
-  return null;
-}
-
-DateTime? _toDateTime(Object? value) {
-  if (value is DateTime) return value.toUtc();
-  if (value is String) return DateTime.tryParse(value)?.toUtc();
-  return null;
+  return shared.OutboxStatus.pending;
 }
