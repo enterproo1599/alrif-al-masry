@@ -26,30 +26,31 @@ jobs:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: postgres
-    services:
-      postgres:
-        image: postgis/postgis:16-3.4
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: postgres
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd="pg_isready -U postgres -d postgres"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=5
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: postgres
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Install PostgreSQL
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-16 postgis postgresql-16-postgis-3
+          sudo systemctl start postgresql
+          sudo -u postgres psql -c "CREATE USER postgres WITH PASSWORD 'postgres';" || true
+          sudo -u postgres psql -c "ALTER USER postgres WITH PASSWORD 'postgres';" || true
+          sudo -u postgres psql -c "CREATE DATABASE postgres OWNER postgres;" || true
+          sudo -u postgres psql -c "CREATE EXTENSION IF NOT EXISTS postgis;" postgres
 
       - name: Wait for PostgreSQL to be ready
         run: |
           for i in {1..60}; do
             if pg_isready -h localhost -p 5432 -U postgres -d postgres; then
               echo "PostgreSQL is ready"
-              sleep 5  # Extra wait for full initialization
+              sleep 5
               exit 0
             fi
             echo "Waiting for PostgreSQL... ($i/60)"
@@ -63,12 +64,6 @@ jobs:
           ./supabase/rls_tests/reset.sh && \
           ./supabase/rls_tests/load_perf.sh && \
           ./supabase/rls_tests/run.sh
-        env:
-          PGHOST: localhost
-          PGPORT: 5432
-          PGUSER: postgres
-          PGPASSWORD: postgres
-          PGDATABASE: postgres
 
   dart-shared:
     name: Dart Shared Package
