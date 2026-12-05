@@ -96,7 +96,7 @@ jobs:
   flutter-app:
     name: Flutter App
     runs-on: ubuntu-latest
-    if: ${{ github.repository == 'enterproo1599/alrif-al-masry' && hashFiles('apps/app/pubspec.yaml') != '' }}
+    if: always()
     defaults:
       run:
         working-directory: apps/app
