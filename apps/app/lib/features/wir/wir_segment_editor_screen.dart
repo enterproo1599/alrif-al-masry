@@ -147,13 +147,14 @@ class _WirSegmentEditorScreenState extends State<WirSegmentEditorScreen> {
           ? 'APPROVED'
           : (anyApproved ? 'PARTIALLY_APPROVED' : 'NOT_APPROVED');
 
+      final now = DateTime.now().toUtc();
       await widget.database.contentDao.upsertWir(
         widget.wir.copyWith(
-          overallStatus: newOverall,
-          status: 'DECIDED',
-          decidedAt: DateTime.now().toUtc(),
-          version: widget.wir.version + 1,
-          updatedAt: DateTime.now().toUtc(),
+          overallStatus: Value(newOverall),
+          status: Value('DECIDED'),
+          decidedAt: Value(now),
+          version: Value(widget.wir.version + 1),
+          updatedAt: Value(now),
         ),
       );
 
