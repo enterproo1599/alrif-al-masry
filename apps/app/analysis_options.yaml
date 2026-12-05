@@ -7,7 +7,8 @@ analyzer:
     strict-raw-types: true
   errors:
     invalid_annotation_target: ignore
-    fatal_warnings: false
+    fatal-infos: false
+    fatal-warnings: false
 
 linter:
   rules:
