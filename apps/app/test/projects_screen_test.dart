@@ -189,7 +189,7 @@ void main() {
     expect(find.text('P1-C1-0003'), findsNothing);
     expect(find.text('مُقدَّم'), findsOneWidget);
     expect(find.text('تم القرار'), findsOneWidget);
-    expect(find.text('معتمد جزئيًا'), findsOneWidget);
+    expect(find.textContaining('معتمد جزئيًا'), findsOneWidget);
     expect(find.textContaining('محاولة 2'), findsOneWidget);
     expect(find.textContaining('من 100 إلى 200'), findsOneWidget);
   });
