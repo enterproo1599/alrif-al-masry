@@ -173,6 +173,9 @@ OutboxEntry buildWirPatchEntry({
   );
 }
 
+/// Result of sending one outbox entry.
+enum _SendOutcome { applied, retried, conflict }
+
 /// Drains the durable outbox and pulls the server delta feed.
 ///
 /// One failed item never blocks the queue: its policy result is persisted and

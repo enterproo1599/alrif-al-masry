@@ -6,6 +6,9 @@ import 'sync_engine.dart';
 /// [SyncRemote] backed by the Supabase RPCs proven by `t12_sync_idempotency`.
 ///
 /// - `apply_wir_patch(p_idempotency_key, p_wir_id, p_expected_version, p_patch)`
+/// - `apply_wir_create(p_idempotency_key, p_wir)`
+/// - `apply_wir_submit(p_idempotency_key, p_wir_id, p_expected_version, p_payload)`
+/// - `apply_wir_decide(p_idempotency_key, p_wir_id, p_expected_version, p_segments, p_payload)`
 /// - `sync_delta(p_project_id, p_since_seq, p_limit)`
 /// - `sync_advance_cursor(p_project_id, p_last_seq)`
 class SupabaseSyncRemote implements SyncRemote {
@@ -32,6 +35,45 @@ class SupabaseSyncRemote implements SyncRemote {
     if (data is! Map) {
       throw FormatException(
         'apply_wir_patch returned ${data.runtimeType}, expected an object',
+      );
+    }
+    return OutboxApplyResult.fromJson(Map<String, dynamic>.from(data));
+  }
+
+  @override
+  Future<OutboxApplyResult> applyLifecycle({
+    required String operation,
+    required String idempotencyKey,
+    required Map<String, dynamic> payload,
+  }) async {
+    String rpcName;
+    switch (operation) {
+      case 'create_wir':
+        rpcName = 'apply_wir_create';
+        break;
+      case 'submit_wir':
+        rpcName = 'apply_wir_submit';
+        break;
+      case 'decide_wir':
+        rpcName = 'apply_wir_decide';
+        break;
+      default:
+        throw ArgumentError.value(
+          operation,
+          'operation',
+          'unsupported lifecycle operation',
+        );
+    }
+    final data = await _client.rpc<dynamic>(
+      rpcName,
+      params: <String, dynamic>{
+        'p_idempotency_key': idempotencyKey,
+        ...payload,
+      },
+    );
+    if (data is! Map) {
+      throw FormatException(
+        '$rpcName returned ${data.runtimeType}, expected an object',
       );
     }
     return OutboxApplyResult.fromJson(Map<String, dynamic>.from(data));
