@@ -8,8 +8,8 @@ import 'package:latlong2/latlong.dart';
 /// - Selected project for filtering layers
 /// - Layer visibility toggles
 /// - Map interaction state
-class MapController extends ChangeNotifier {
-  MapController({
+class MapStateController extends ChangeNotifier {
+  MapStateController({
     LatLng? initialCenter,
     double initialZoom = 13.0,
   })  : _center =

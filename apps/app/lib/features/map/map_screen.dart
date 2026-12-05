@@ -1,11 +1,25 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_map/flutter_map.dart'
+    show
+        MapController,
+        FlutterMap,
+        MapOptions,
+        MapEventMoveEnd,
+        TileLayer,
+        PolylineLayer,
+        PolygonLayer,
+        MarkerLayer,
+        RichAttributionWidget,
+        TextSourceAttribution,
+        InteractiveFlag,
+        NetworkTileProvider;
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 
 import 'package:alrif_app/data/local/app_database.dart';
 import 'package:alrif_app/data/local/daos/content_dao.dart';
-import 'package:alrif_app/features/map/map_controller.dart';
+import 'package:alrif_app/features/map/map_controller.dart'
+    show MapStateController;
 import 'package:alrif_app/features/map/map_layers.dart';
 import 'package:alrif_app/ui/common/widgets.dart';
 
@@ -28,7 +42,7 @@ class MapScreen extends StatefulWidget {
 }
 
 class _MapScreenState extends State<MapScreen> {
-  late final MapController _mapController;
+  late final MapStateController _mapStateController;
   late final MapController _flutterMapController;
   late final ContentDao _contentDao;
 
@@ -45,7 +59,7 @@ class _MapScreenState extends State<MapScreen> {
   @override
   void initState() {
     super.initState();
-    _mapController = MapController(
+    _mapStateController = MapStateController(
       initialCenter: const LatLng(28.1825, 30.7500), // Minya, Egypt
       initialZoom: 12.0,
     );
@@ -71,14 +85,14 @@ class _MapScreenState extends State<MapScreen> {
 
   @override
   void dispose() {
-    _mapController.dispose();
+    _mapStateController.dispose();
     super.dispose();
   }
 
   void _onProjectSelected(Project? project) {
     setState(() {
       _selectedProject = project;
-      _mapController.setSelectedProject(project?.id);
+      _mapStateController.setSelectedProject(project?.id);
       _subscribeToSelectedProject(project?.id);
       _errorMessage = null;
     });
@@ -91,8 +105,8 @@ class _MapScreenState extends State<MapScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider<MapController>.value(
-      value: _mapController,
+    return ChangeNotifierProvider<MapStateController>.value(
+      value: _mapStateController,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('الخريطة'),
@@ -142,7 +156,7 @@ class _MapScreenState extends State<MapScreen> {
               },
             ),
             // Layer toggles
-            Consumer<MapController>(
+            Consumer<MapStateController>(
               builder: (context, controller, _) => PopupMenuButton<String>(
                 icon: const Icon(Icons.layers_outlined),
                 tooltip: 'الطبقات',
@@ -217,7 +231,7 @@ class _MapScreenState extends State<MapScreen> {
               );
             }
 
-            return Consumer<MapController>(
+            return Consumer<MapStateController>(
               builder: (context, controller, _) => FlutterMap(
                 mapController: _flutterMapController,
                 options: MapOptions(
@@ -348,7 +362,7 @@ class _MapScreenState extends State<MapScreen> {
   }
 
   Widget _buildLayerMenuItem(
-      String layerId, String label, MapController controller) {
+      String layerId, String label, MapStateController controller) {
     final isVisible = controller.visibleLayers.contains(layerId);
     return CheckedPopupMenuItem<String>(
       value: layerId,
@@ -386,11 +400,12 @@ class _MapScreenState extends State<MapScreen> {
     if (roads == null) return;
 
     // We'd need to collect from the stream - for now just center on Minya
-    _mapController.setView(
+    _mapStateController.setView(
       center: const LatLng(28.1825, 30.7500),
       zoom: 12.0,
     );
-    _flutterMapController.move(_mapController.center, _mapController.zoom);
+    _flutterMapController.move(
+        _mapStateController.center, _mapStateController.zoom);
   }
 
   void _launchUrl(String url) {
