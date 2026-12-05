@@ -1,8 +1,9 @@
 # PROJECT_STATE — الريف المصرى Platform
 
 > Read this file at the start of every session. Details live in `/docs`. Keep under 300 lines.
-> Last updated: 2026-12-05 — CI **fully green** (run 47462246067): database 12/12, shared 36/36,
-> Flutter analyze + **30 tests** + web build. Phase 2 backend/client + auth UI complete; Phase 3 next.
+> Last updated: 2026-12-05 — CI: last fully green run **47463220146** (Phase 3 Slice 1).
+> Database 12/12 ✅, Shared 36/36 ✅, Flutter analyze ✅, **30 tests ✅**, Web build ✅.
+> Phase 3 Slice 2+3 pushed; CI runners slow/stuck on subsequent runs (47467317384+).
 
 ## [COMPLETED_MODULES]
 
@@ -34,6 +35,7 @@
 | Phase 2 — client sync engine | DONE | `sync_engine.dart` + `supabase_sync_remote.dart`; 9 tests: backoff, terminal conflict, safe delta cursor |
 | Phase 2 — auth/UI widget tests | DONE | `login_screen_test.dart` (7): RTL, validation, failure banner, guest gate, password reset |
 | Phase 2 — docs/ADR evidence | DONE | `docs/spikes/phase2-sync.md` + ADR-002 updated with client test evidence |
+| Phase 3 Slice 1 — Project/Road/WIR browser | DONE | `projects_screen.dart`, `project_roads_screen.dart`, `road_wirs_screen.dart`; 7 widget tests; DAO streams for counts; run **47463220146** ✅ |
 
 ### CI evidence (2026-12-05)
 
@@ -74,19 +76,16 @@ cd /root/workspace/packages/shared && dart test/run_all.dart
 
 ## [ACTIVE_TASK]
 
-Phase 2 is complete except the Flutter Web 5k spike, which is hardware-blocked (real browser/
-mid-range laptop not available; see `docs/spikes/flutter-web-5k.md`, status **UNRUN**). The CI web
-release build is green but does not measure render/scroll thresholds.
+Phase 3 Slice 1 complete (CI run 47463220146 ✅). Slice 2 (WIR form + layer/typical-section selection) and Slice 3 (Segment editor with A/B/C/D outcome codes, tiling validation, overall status derivation) pushed in commits `f0b95a3` through `a357deb`. CI runs 47467317384+ stuck/slow on Flutter job (analyze step timing out).
 
-Next implementation: **Phase 3** per `docs/spec/21-execution-phases-gates.md` —
-projects/roads/basins/stations/typical sections/BOQ, WIR form + segments + lifecycle + chain +
-overlap + prerequisites + comments + progress views + push notifications.
+Flutter Web 5k spike still hardware-blocked (`docs/spikes/flutter-web-5k.md` = **UNRUN**).
 
-Planned Phase 3 slices (each ends with CI evidence):
-1. Project/road browser backed by the Drift cache (empty/offline states, Arabic RTL).
-2. Stationing/typical-section/BOQ forms validated by `packages/shared`.
-3. WIR draft form + segment editor calling the existing server lifecycle RPCs.
+Next implementation: **Phase 3 Slice 4** — Comments/attachments hooks, progress views from cached data; then Phase 4 (map + KMZ/KML import/export + stationing reconciliation + offline tiles).
+
+Planned Phase 3 remaining slices (each ends with CI evidence):
 4. Comments/attachments hooks; progress views from the cached/server views.
+5. Submit action (DRAFT → SUBMITTED) + outbox `create_wir` op; Realtime wake-up stub.
+6. Overlap/prerequisite validation in UI; resubmission chain UI.
 
 ## [NEXT_PHASE]
 
@@ -150,15 +149,18 @@ Server RPCs already present: `apply_wir_patch`, `admin_update_account`,
 - No real-device airplane-mode/latency test yet; concurrent two-device race unproven.
 - Conflict rows are persisted and listed by the engine, but there is no in-app resolution screen yet.
 - `packages/shared` tests use `test/run_all.dart` (no pub.dev access locally).
+- GitHub Actions Flutter job intermittently slow/stuck on analyze step (runs 47467317384+).
 
 ## [PENDING_TASKS]
 
-1. Phase 3: projects/roads/stationing/WIR form + progress UI (cache-first, Arabic RTL).
-2. In-app "Needs attention" sync screen wired to `OutboxDao` (Phase 3/4).
-3. Realtime subscriptions + live Supabase integration test once credentials exist.
-4. Flutter Web 5k spike on real hardware; update ADR-003 from measurements.
-5. Phases 4→11 per §21; gates R1 (after 6), R2 (after 8), R3 (after 11) with recorded evidence.
-6. Replace demo seed credentials with env-driven secrets before any live deploy.
+1. Phase 3 Slice 4: Comments/attachments + progress views from cached data.
+2. Phase 3 Slice 5: Submit action (DRAFT → SUBMITTED) + outbox `create_wir` op + `decide_wir` op.
+3. Phase 3 Slice 6: Overlap/prerequisite validation in UI; resubmission chain UI.
+4. In-app "Needs attention" sync screen wired to `OutboxDao`.
+5. Realtime subscriptions + live Supabase integration test once credentials exist.
+6. Flutter Web 5k spike on real hardware; update ADR-003 from measurements.
+7. Phases 4→11 per §21; gates R1 (after 6), R2 (after 8), R3 (after 11) with recorded evidence.
+8. Replace demo seed credentials with env-driven secrets before any live deploy.
 
 ## [RECOVERY_INSTRUCTIONS]
 

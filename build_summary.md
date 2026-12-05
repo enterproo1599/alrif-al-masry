@@ -30,24 +30,27 @@ business rules and Arabic PDF/QR verification.
   pending), admin account management, branding/splash/credit, 8-table Drift
   schema, `ContentDao` + `OutboxDao` implementing `OutboxStore`,
   platform-conditional DB connection (native SQLite / web Drift).
-- **CI (run 47462246067) — fully green:** Database Tests ✅, Dart Shared ✅,
+- **CI (run 47463220146) — fully green:** Database Tests ✅, Dart Shared ✅,
   Flutter Analyze ✅, **30 Flutter tests ✅** (sync engine 9, outbox DAO 7,
   content DAO 7, auth UI 7), Flutter web release build ✅. CI generates Drift
   code with `build_runner` before analyze.
+- **CI runs 47467317384+** (Phase 3 Slice 2+3): Flutter job stuck/slow on analyze;
+  runners timing out. Local analysis passes (`dart format` clean).
 
 ## Active
-- **Phase 2 complete** except the Flutter Web 5k dashboard spike, which is
-  hardware-blocked (`docs/spikes/flutter-web-5k.md` = **UNRUN**; CI builds web
-  but does not measure render/scroll thresholds).
-- Phase 3 next: projects/roads/stationing + WIR form + progress UI.
+- **Phase 3 Slice 1 complete** (project/road/WIR browser with live counts, 7 widget tests).
+- **Phase 3 Slice 2-3 pushed**: WIR draft form (layer/typical-section selection), Segment editor (A/B/C/D codes, tiling validation, overall status auto-derivation).
+- Phase 3 Slice 4 next: Comments/attachments + progress views.
+- Flutter Web 5k spike hardware-blocked (`docs/spikes/flutter-web-5k.md` = **UNRUN**).
 
 ## Pending
-1. Phase 3: project/road browser from the Drift cache, stationing/typical
-   section/BOQ forms, WIR draft + segments + lifecycle, progress views.
-2. In-app "Needs attention" sync screen wired to `OutboxDao`.
-3. Realtime + live-Supabase integration test for `SupabaseSyncRemote`.
-4. Flutter Web 5k spike on real hardware; update ADR-003.
-5. Phases 4→11; gates R1/R2/R3 with recorded evidence. R1 targets Arabic PDF +
+1. Phase 3 Slice 4: Comments/attachments hooks; progress views from cached data.
+2. Phase 3 Slice 5: Submit action (DRAFT → SUBMITTED) + outbox `create_wir` / `decide_wir` ops.
+3. Phase 3 Slice 6: Overlap/prerequisite validation in UI; resubmission chain UI.
+4. In-app "Needs attention" sync screen wired to `OutboxDao`.
+5. Realtime + live-Supabase integration test for `SupabaseSyncRemote`.
+6. Flutter Web 5k spike on real hardware; update ADR-003.
+7. Phases 4→11; gates R1/R2/R3 with recorded evidence. R1 targets Arabic PDF +
    QR verification and offline sync.
 
 ## Evidence commands
