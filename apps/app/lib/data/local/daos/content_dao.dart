@@ -630,7 +630,8 @@ class ContentDao extends DatabaseAccessor<AppDatabase> with _$ContentDaoMixin {
       (delete(geometryFeatures)..where((t) => t.id.equals(id))).go();
 
   Future<void> deleteGeometryFeaturesForImport(String importId) =>
-      (delete(geometryFeatures)..where((t) => t.sourceFileId.equals(importId))).go();
+      (delete(geometryFeatures)..where((t) => t.sourceFileId.equals(importId)))
+          .go();
 
   // ── Import Conflicts ─────────────────────────────────────────────────────
 
@@ -652,8 +653,7 @@ class ContentDao extends DatabaseAccessor<AppDatabase> with _$ContentDaoMixin {
       into(importConflicts).insertOnConflictUpdate(conflict);
 
   Future<void> markConflictResolved(String conflictId) =>
-      (update(importConflicts)
-            ..where((t) => t.id.equals(conflictId)))
+      (update(importConflicts)..where((t) => t.id.equals(conflictId)))
           .write(ImportConflictsCompanion(resolved: const Value(true)));
 }
 

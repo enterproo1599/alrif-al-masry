@@ -328,7 +328,8 @@ class DashboardScreen extends StatelessWidget {
             tooltip: 'المشروعات والطرق',
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
-                builder: (_) => ProjectsScreen(database: database, currentUser: user),
+                builder: (_) =>
+                    ProjectsScreen(database: database, currentUser: user),
               ),
             ),
           ),

@@ -60,7 +60,8 @@ class _MapScreenState extends State<MapScreen> {
     _flutterMapController = MapController();
     _contentDao = widget.database.contentDao;
 
-    _roadsStream = _contentDao.watchRoadsForProject(widget.project.id, includeDeleted: false);
+    _roadsStream = _contentDao.watchRoadsForProject(widget.project.id,
+        includeDeleted: false);
     _basinsStream = _contentDao.watchBasinsForProject(widget.project.id);
     // _stationsStream = _contentDao.watchStationsForProject(widget.project.id); // TODO: when Stations table added
     _isLoading = false;
