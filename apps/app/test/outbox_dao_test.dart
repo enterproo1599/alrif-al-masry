@@ -151,7 +151,7 @@ void main() {
     expect(stored.attempts, 1);
     expect(stored.lastError, 'network down');
     expect(stored.needsAttention, isFalse);
-    expect(stored.nextAttemptAt, retryAt);
+    expect(stored.nextAttemptAt.toUtc(), retryAt);
 
     expect(
       await db.outboxDao.due(now: retryAt.subtract(const Duration(seconds: 1))),

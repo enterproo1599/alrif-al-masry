@@ -63,6 +63,13 @@ void main() {
           projectId: 'p2',
           roadId: const Value('r3'),
         ));
+    await db.into(db.wirs).insert(WirsCompanion.insert(
+          id: 'w4',
+          reqNo: const Value('P1-C1-0003'),
+          projectId: 'p1',
+          roadId: const Value('r1'),
+          isDeleted: const Value(true),
+        ));
 
     await db.into(db.wirSegments).insert(WirSegmentsCompanion.insert(
           id: 's1',
@@ -145,13 +152,15 @@ void main() {
       ['w1'],
     );
     expect(
-      (await db.contentDao.getWirsForRoad('r2')).map((w) => w.id).toList(),
-      isEmpty,
-    );
-    expect(
-      (await db.contentDao.getWirsForRoad('r2', includeDeleted: true))
+      (await db.contentDao.getWirsForRoad('r1', includeDeleted: true))
           .map((w) => w.id)
-          .toList(),
+          .toSet(),
+      {'w1', 'w4'},
+    );
+    // w2 is still visible by its own flag; the road being soft-deleted is a
+    // road-level concern handled by getRoadsForProject.
+    expect(
+      (await db.contentDao.getWirsForRoad('r2')).map((w) => w.id).toList(),
       ['w2'],
     );
 
