@@ -110,8 +110,9 @@ class _WirFormScreenState extends State<WirFormScreen> {
 
     try {
       final now = DateTime.now().toUtc();
+      final id = widget.initialWir?.id ?? _generateId();
       final wir = Wir(
-        id: widget.initialWir?.id ?? _generateId(),
+        id: id,
         reqNo: widget.initialWir?.reqNo ?? '',
         projectId: widget.project.id,
         companyId: widget.initialWir?.companyId ?? '',
@@ -136,6 +137,8 @@ class _WirFormScreenState extends State<WirFormScreen> {
         qaName:
             _qaNameCtrl.text.trim().isEmpty ? null : _qaNameCtrl.text.trim(),
         signatoriesJson: '{}',
+        qrToken: '',
+        qrRevoked: false,
         createdBy: 'offline-user',
         isDeleted: false,
         version: widget.initialWir?.version ?? 1,
@@ -344,7 +347,9 @@ class _WirFormScreenState extends State<WirFormScreen> {
                               _widthCtrl.text = match.widthM.toString();
                             },
                             child: const Text('تعبئة العرض'),
-                          ),
+                          )
+                        else
+                          const SizedBox.shrink(),
                       ],
                     ),
                   ),
