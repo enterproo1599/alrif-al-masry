@@ -6,7 +6,9 @@ import 'core/auth/auth_controller.dart';
 import 'core/bootstrap.dart';
 import 'core/models/app_user.dart';
 import 'core/settings/app_settings.dart';
+import 'data/local/app_database.dart';
 import 'features/admin/admin_users_screen.dart';
+import 'features/projects/projects_screen.dart';
 import 'ui/auth/auth_screens.dart';
 import 'ui/auth/login_screen.dart';
 import 'ui/branding/about_screen.dart';
@@ -19,7 +21,11 @@ import 'ui/common/widgets.dart';
 /// --dart-define، يُستخدم [UnavailableAuthRepository] وتُعرض رسالة
 /// توضيحية بدلاً من التعطل.
 class AlrifApp extends StatefulWidget {
-  const AlrifApp({super.key});
+  const AlrifApp({super.key, this.database});
+
+  /// Local offline cache. Null when the platform cannot open it (for example a
+  /// web build without `sql.js`); the UI then explains the limitation.
+  final AppDatabase? database;
 
   @override
   State<AlrifApp> createState() => _AlrifAppState();
@@ -134,6 +140,7 @@ class _AlrifAppState extends State<AlrifApp> {
           controller: controller,
           settings: settings,
           branding: _branding,
+          database: widget.database,
           onSignOut: () => controller.signOut(),
           onModeChanged: (mode) => settings.setMode(mode),
           onThemeChanged: (theme) => settings.setTheme(theme),
@@ -194,6 +201,7 @@ class _AlrifAppState extends State<AlrifApp> {
   void dispose() {
     _settings?.removeListener(_onSettingsChanged);
     _controller?.dispose();
+    widget.database?.close();
     super.dispose();
   }
 }
@@ -264,6 +272,7 @@ class DashboardScreen extends StatelessWidget {
     required this.controller,
     required this.settings,
     required this.branding,
+    required this.database,
     required this.onSignOut,
     required this.onModeChanged,
     required this.onThemeChanged,
@@ -274,6 +283,7 @@ class DashboardScreen extends StatelessWidget {
   final AuthController controller;
   final AppSettings settings;
   final BrandingConfig branding;
+  final AppDatabase? database;
   final VoidCallback onSignOut;
   final ValueChanged<AppMode> onModeChanged;
   final ValueChanged<ThemeModeChoice> onThemeChanged;
@@ -311,6 +321,15 @@ class DashboardScreen extends StatelessWidget {
       appBar: AppBar(
         title: Text(branding.appName),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.folder_outlined),
+            tooltip: 'المشروعات والطرق',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => ProjectsScreen(database: database),
+              ),
+            ),
+          ),
           IconButton(
             icon: const Icon(Icons.info_outline),
             tooltip: 'حول التطبيق',

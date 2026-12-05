@@ -225,6 +225,26 @@ void main() {
     );
   });
 
+  test(
+      'watch roads excludes soft-deleted roads and counts active WIRs per road',
+      () async {
+    final roads = await db.contentDao.watchRoadsForProject('p1').first;
+    expect(roads.map((r) => r.id).toList(), ['r1']);
+
+    final counts = await db.contentDao.watchWirCountsForProject('p1').first;
+    expect(counts, {'r1': 1, 'r2': 1});
+
+    await db.into(db.wirs).insert(WirsCompanion.insert(
+          id: 'w5',
+          reqNo: const Value('P1-C1-0005'),
+          projectId: 'p1',
+          roadId: const Value('r1'),
+        ));
+
+    final updated = await db.contentDao.watchWirCountsForProject('p1').first;
+    expect(updated['r1'], 2);
+  });
+
   test('clearProjectContent removes only the requested project tree', () async {
     await db.contentDao.clearProjectContent('p1');
 

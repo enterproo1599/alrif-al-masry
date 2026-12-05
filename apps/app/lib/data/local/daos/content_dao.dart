@@ -49,6 +49,15 @@ class ContentDao extends DatabaseAccessor<AppDatabase> with _$ContentDaoMixin {
     return query.get();
   }
 
+  Stream<List<Road>> watchRoadsForProject(
+    String projectId, {
+    bool includeDeleted = false,
+  }) {
+    final query = select(roads)..where((t) => t.projectId.equals(projectId));
+    if (!includeDeleted) query.where((t) => t.isDeleted.equals(false));
+    return query.watch();
+  }
+
   Future<int> upsertRoad(Road road) => into(roads).insertOnConflictUpdate(road);
 
   // ── Wirs ──────────────────────────────────────────────────────────────
@@ -69,6 +78,26 @@ class ContentDao extends DatabaseAccessor<AppDatabase> with _$ContentDaoMixin {
     final query = select(wirs)..where((t) => t.roadId.equals(roadId));
     if (!includeDeleted) query.where((t) => t.isDeleted.equals(false));
     return query.watch();
+  }
+
+  /// Live count of active (non-deleted) WIRs per road in [projectId].
+  ///
+  /// Used by the road list to avoid an N+1 query per tile.
+  Stream<Map<String, int>> watchWirCountsForProject(String projectId) {
+    final count = countAll();
+    final query = selectOnly(wirs)
+      ..addColumns([wirs.roadId, count])
+      ..where(wirs.projectId.equals(projectId) & wirs.isDeleted.equals(false))
+      ..groupBy([wirs.roadId]);
+    return query.watch().map((rows) {
+      final result = <String, int>{};
+      for (final row in rows) {
+        final roadId = row.read(wirs.roadId);
+        final value = row.read(count);
+        if (roadId != null && value != null) result[roadId] = value;
+      }
+      return result;
+    });
   }
 
   Future<int> upsertWir(Wir wir) => into(wirs).insertOnConflictUpdate(wir);
