@@ -1,8 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
-import 'package:latlong2/latlong.dart';
-
 /// Simple bounds class for tile region calculations.
 ///
 /// latlong2 doesn't export LatLngBounds, so we define a minimal version here.

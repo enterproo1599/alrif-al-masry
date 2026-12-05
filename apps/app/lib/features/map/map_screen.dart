@@ -226,13 +226,13 @@ class _MapScreenState extends State<MapScreen> {
                   maxZoom: controller.maxZoom,
                   onMapEvent: (event) {
                     // Handle map move events to update controller state
-                    // Extract center and zoom from event if available
-                    if (event is MapEventMove) {
+                    // Use _flutterMapController to get current center/zoom
+                    // as event types may not expose these properties directly
+                    if (event is MapEventMove || event is MapEventMoveEnd) {
                       controller.setView(
-                          center: event.center, zoom: event.zoom);
-                    } else if (event is MapEventMoveEnd) {
-                      controller.setView(
-                          center: event.center, zoom: event.zoom);
+                        center: _flutterMapController.center,
+                        zoom: _flutterMapController.zoom,
+                      );
                     }
                   },
                   // interactionOptions removed in 7.0.0; rotation disabled by default
@@ -276,7 +276,9 @@ class _MapScreenState extends State<MapScreen> {
               icon: const Icon(Icons.sync),
               label: const Text('فتح المزامنة'),
               onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const SyncStatusScreen()),
+                MaterialPageRoute<void>(
+                  builder: (_) => SyncStatusScreen(database: widget.database),
+                ),
               ),
             ),
           );
