@@ -26,8 +26,7 @@ class Projects extends Table {
   BoolColumn get guestVisibility =>
       boolean().withDefault(const Constant(false))();
   BoolColumn get isActive => boolean().withDefault(const Constant(true))();
-  TextColumn get settingsJson =>
-      text().withDefault(const Constant('{}'))();
+  TextColumn get settingsJson => text().withDefault(const Constant('{}'))();
   DateTimeColumn get createdAt =>
       dateTime().clientDefault(() => DateTime.now().toUtc())();
   DateTimeColumn get updatedAt =>
@@ -106,8 +105,7 @@ class Wirs extends Table {
       text().nullable().references(Wirs, #id, onDelete: KeyAction.setNull)();
   TextColumn get qcName => text().nullable()();
   TextColumn get qaName => text().nullable()();
-  TextColumn get signatoriesJson =>
-      text().withDefault(const Constant('{}'))();
+  TextColumn get signatoriesJson => text().withDefault(const Constant('{}'))();
   TextColumn get qrToken => text().withDefault(const Constant(''))();
   BoolColumn get qrRevoked => boolean().withDefault(const Constant(false))();
   TextColumn get createdBy => text().withDefault(const Constant(''))();
@@ -208,8 +206,9 @@ class SyncCursors extends Table {
 class DraftAttachments extends Table {
   TextColumn get id => text()();
   TextColumn get wirId => text().nullable()();
-  TextColumn get projectId =>
-      text().nullable().references(Projects, #id, onDelete: KeyAction.cascade)();
+  TextColumn get projectId => text()
+      .nullable()
+      .references(Projects, #id, onDelete: KeyAction.cascade)();
   TextColumn get kind => text().withDefault(const Constant('PHOTO'))();
   TextColumn get localPath => text().withDefault(const Constant(''))();
   TextColumn get remotePath => text().nullable()();
@@ -250,8 +249,7 @@ class CachedProfiles extends Table {
   BoolColumn get isAnonymous => boolean().withDefault(const Constant(false))();
   TextColumn get locale => text().withDefault(const Constant('ar'))();
   TextColumn get digits => text().withDefault(const Constant('western'))();
-  TextColumn get settingsJson =>
-      text().withDefault(const Constant('{}'))();
+  TextColumn get settingsJson => text().withDefault(const Constant('{}'))();
   TextColumn get signaturePath => text().nullable()();
   TextColumn get stampPath => text().nullable()();
   DateTimeColumn get lastLoginAt => dateTime().nullable()();

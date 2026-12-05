@@ -256,7 +256,9 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
         final profile = _profiles[index];
         return ListTile(
           leading: CircleAvatar(child: Text(profile.initials)),
-          title: Text(profile.fullName.isEmpty ? profile.displayName : profile.fullName),
+          title: Text(profile.fullName.isEmpty
+              ? profile.displayName
+              : profile.fullName),
           subtitle: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

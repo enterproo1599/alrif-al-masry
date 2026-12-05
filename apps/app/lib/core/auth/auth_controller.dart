@@ -32,7 +32,8 @@ class AuthController extends ChangeNotifier {
           _applyUser();
         },
         onError: (Object error) {
-          errorMessage = error is AuthFailure ? error.message : 'انقطعت الجلسة.';
+          errorMessage =
+              error is AuthFailure ? error.message : 'انقطعت الجلسة.';
           status = SessionStatus.error;
           notifyListeners();
         },

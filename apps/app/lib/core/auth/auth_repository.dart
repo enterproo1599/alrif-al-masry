@@ -38,7 +38,8 @@ class SupabaseAuthRepository implements AuthRepository {
 
   @override
   Stream<AppUser?> get authChanges async* {
-    yield* _client.auth.onAuthStateChange.asyncMap<AppUser?>((sb.AuthState event) async {
+    yield* _client.auth.onAuthStateChange
+        .asyncMap<AppUser?>((sb.AuthState event) async {
       if (event.session == null) return null;
       return _loadProfile(event.session!.user.id);
     });
@@ -62,7 +63,8 @@ class SupabaseAuthRepository implements AuthRepository {
         password: password,
       );
       final user = response.user;
-      if (user == null) throw const AuthFailure('تعذر تسجيل الدخول. حاول مرة أخرى.');
+      if (user == null)
+        throw const AuthFailure('تعذر تسجيل الدخول. حاول مرة أخرى.');
       return _loadProfile(user.id);
     } on sb.AuthException catch (error) {
       throw AuthFailure(_messageFor(error), code: error.code);
@@ -141,7 +143,8 @@ class SupabaseAuthRepository implements AuthRepository {
       if (row != null) return AppUser.fromProfileJson(row);
       await Future<void>.delayed(const Duration(milliseconds: 250));
     }
-    throw const AuthFailure('تم إنشاء الحساب لكن تعذر تحميل الملف الشخصي. أعد المحاولة.');
+    throw const AuthFailure(
+        'تم إنشاء الحساب لكن تعذر تحميل الملف الشخصي. أعد المحاولة.');
   }
 
   String _messageFor(sb.AuthException error) {
@@ -178,7 +181,9 @@ class UnavailableAuthRepository implements AuthRepository {
   Future<AppUser?> restoreSession() async => null;
 
   @override
-  Future<AppUser> signIn({required String email, required String password}) async => _fail();
+  Future<AppUser> signIn(
+          {required String email, required String password}) async =>
+      _fail();
 
   @override
   Future<AppUser?> signUp({

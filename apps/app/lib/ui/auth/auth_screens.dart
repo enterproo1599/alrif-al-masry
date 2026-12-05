@@ -92,8 +92,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
       builder: (context, _) {
         final busy = widget.controller.busy;
         final error = widget.controller.errorMessage;
-        final autovalidate =
-            _attempted ? AutovalidateMode.onUserInteraction : AutovalidateMode.disabled;
+        final autovalidate = _attempted
+            ? AutovalidateMode.onUserInteraction
+            : AutovalidateMode.disabled;
         return AuthScaffold(
           leading: IconButton(
             icon: const Icon(Icons.arrow_back),
@@ -223,8 +224,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
                       AuthPasswordField(
                         controller: _confirm,
                         label: 'تأكيد كلمة المرور',
-                        validator: (value) =>
-                            AuthValidators.confirmPassword(value, _password.text),
+                        validator: (value) => AuthValidators.confirmPassword(
+                            value, _password.text),
                         textInputAction: TextInputAction.done,
                         enabled: !busy,
                         autofillHints: const [AutofillHints.newPassword],

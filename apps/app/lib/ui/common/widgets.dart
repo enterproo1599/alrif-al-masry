@@ -70,7 +70,8 @@ class AppCard extends StatelessWidget {
       ),
     );
     if (semanticLabel == null) return content;
-    return Semantics(label: semanticLabel, button: onTap != null, child: content);
+    return Semantics(
+        label: semanticLabel, button: onTap != null, child: content);
   }
 }
 
@@ -178,7 +179,10 @@ class LoadingButton extends StatelessWidget {
           : Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (icon != null) ...[Icon(icon, size: 20), const SizedBox(width: 8)],
+                if (icon != null) ...[
+                  Icon(icon, size: 20),
+                  const SizedBox(width: 8)
+                ],
                 Flexible(child: Text(label, textAlign: TextAlign.center)),
               ],
             ),
@@ -195,9 +199,18 @@ class ActivationBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final (color, background) = switch (status) {
-      ActivationStatus.active => (scheme.onPrimaryContainer, scheme.primaryContainer),
-      ActivationStatus.pending => (scheme.onTertiaryContainer, scheme.tertiaryContainer),
-      ActivationStatus.suspended => (scheme.onErrorContainer, scheme.errorContainer),
+      ActivationStatus.active => (
+          scheme.onPrimaryContainer,
+          scheme.primaryContainer
+        ),
+      ActivationStatus.pending => (
+          scheme.onTertiaryContainer,
+          scheme.tertiaryContainer
+        ),
+      ActivationStatus.suspended => (
+          scheme.onErrorContainer,
+          scheme.errorContainer
+        ),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),

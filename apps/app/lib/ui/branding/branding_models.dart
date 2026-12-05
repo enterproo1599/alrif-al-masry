@@ -59,7 +59,8 @@ class BrandingConfig {
         officeName: officeName ?? this.officeName,
         logoUrl: logoUrl ?? this.logoUrl,
         splashDuration: splashDuration ?? this.splashDuration,
-        splashAnimationEnabled: splashAnimationEnabled ?? this.splashAnimationEnabled,
+        splashAnimationEnabled:
+            splashAnimationEnabled ?? this.splashAnimationEnabled,
       );
 
   Map<String, dynamic> toJson() => {

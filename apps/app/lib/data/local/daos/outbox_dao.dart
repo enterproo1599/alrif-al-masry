@@ -50,16 +50,14 @@ class OutboxDao extends DatabaseAccessor<AppDatabase>
   @override
   Future<void> markApplied(String localId, OutboxApplyResult result) async {
     final now = DateTime.now().toUtc();
-    final row = await (select(outboxEntries)
-          ..where((t) => t.id.equals(localId)))
-        .getSingleOrNull();
-    if (row == null) return;
+    // The attempt was already counted by [markSending]; persisting a success
+    // must not increment it a second time.
     await (update(outboxEntries)..where((t) => t.id.equals(localId)))
         .write(OutboxEntriesCompanion(
       status: const Value(OutboxStatuses.synced),
-      attempts: Value(row.attempts + 1),
       serverResultJson: Value(jsonEncode(result.toJson())),
       serverVersion: Value(result.serverVersion),
+      needsAttention: const Value(false),
       appliedAt: Value(now),
       updatedAt: Value(now),
     ));
@@ -73,19 +71,19 @@ class OutboxDao extends DatabaseAccessor<AppDatabase>
     DateTime? now,
   }) async {
     final ts = now ?? DateTime.now().toUtc();
-    final nextAttempt = conflict
-        ? ts.add(const Duration(minutes: 5))
-        : ts.add(const Duration(seconds: 30));
-    final row = await (select(outboxEntries)
-          ..where((t) => t.id.equals(entry.localId)))
-        .getSingleOrNull();
-    if (row == null) return;
+    // [entry] already carries the policy result (attempts, nextAttemptAt and
+    // status). Persist it verbatim; a conflict is always terminal so it is
+    // promoted to needsAttention even if the caller forgot to set it.
+    final needsAttention =
+        conflict || entry.status == shared.OutboxStatus.needsAttention;
+    final status =
+        needsAttention ? OutboxStatuses.needsAttention : entry.status.name;
     await (update(outboxEntries)..where((t) => t.id.equals(entry.localId)))
         .write(OutboxEntriesCompanion(
-      status: const Value(OutboxStatuses.pending),
-      attempts: Value(row.attempts + 1),
-      nextAttemptAt: Value(nextAttempt),
-      needsAttention: Value(conflict),
+      status: Value(status),
+      attempts: Value(entry.attempts),
+      nextAttemptAt: Value(entry.nextAttemptAt),
+      needsAttention: Value(needsAttention),
       lastError: Value(error),
       updatedAt: Value(ts),
     ));

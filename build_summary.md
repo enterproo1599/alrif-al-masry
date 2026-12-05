@@ -1,21 +1,68 @@
-# Project Build Summary - Road Progress Management App
+# Build Summary — الريف المصرى Platform
 
 ## Objective
-- Build an Android application to manage road progress, sectors, and display map/reports.
+Offline-first Field QC, WIR inspection, survey and progress platform for Egyptian
+rural-road projects: Flutter app + Supabase (Postgres/PostGIS, Auth, RLS,
+Realtime, Storage, Edge Functions), Arabic RTL by default, server-authoritative
+business rules and Arabic PDF/QR verification.
 
-## Completed Steps
-- Initial file discovery and reading of sections.csv and Minya_Roads_App.html.
-- Read content of PDF files (execution reports).
-- Read ALL ROAD KMZ.kml and build_kmz.py.
-- Read minya_roads/docs/SOIL_TEST_SPECS.md.
-- **Implemented new 'Soil Tests' tab** in Minya_Roads_App.html to incorporate SOIL_TEST_SPECS.md.
+## Stack
+- **App:** Flutter (Dart 3.5+), Drift offline SQLite cache + durable outbox,
+  Supabase Flutter client, RTL Arabic UI with day/night/sunlight themes.
+- **Backend:** Supabase Postgres 16 + PostGIS, RLS, SECURITY DEFINER RPCs,
+  audit log, delta-sync (`sync_changes`/`sync_cursors`), Edge Functions (later).
+- **Monorepo:** `apps/app`, `packages/shared` (stationing/Arabic/outbox),
+  `supabase/` (migrations, seed, RLS harness), `docs/` (spec, ADRs, spikes).
 
-## Active/Pending Steps
-- **KMZ Synchronization:** Pending receipt of  to run  successfully.
-- Final application installation on the device using .
-- Ensuring excellent aesthetic design and setting the name/logo to 'إعداد م عمرو بخط جميل جدا'.
+## Completed
+- **Phase 0:** spec saved verbatim and split into `docs/spec/00…23`; repo
+  scaffold; CI workflow with PostGIS service.
+- **Phase 1:** migrations `0001–0009` + seed; RLS/tenancy, WIR lifecycle,
+  segment tiling/overlap/prerequisites, progress views, append-only audit,
+  sand-cone/ASTM D4718, 100k-row RLS perf. Harness: **12 passed, 0 failed**.
+- **Phase 2 backend:** `0011_auth_profiles_admin.sql` (profiles, activation,
+  admin RPCs) and `0012_sync_apply.sql` (`apply_wir_patch` idempotency,
+  optimistic versioning, delta reads); t11/t12 PASS.
+- **Phase 2 shared package:** stationing, Arabic text/digits, outbox policy and
+  sync classification. `dart test/run_all.dart` → **36 passed, 0 failed**.
+- **Phase 2 Flutter app:** app shell (bootstrap, session routing, RTL, themes,
+  modes, text scale, about, admin entry), auth (login, guest gate, sign-up,
+  pending), admin account management, branding/splash/credit, 8-table Drift
+  schema, `ContentDao` + `OutboxDao` implementing `OutboxStore`,
+  platform-conditional DB connection (native SQLite / web Drift).
+- **CI (run 47460484524) — fully green:** Database Tests ✅, Dart Shared ✅,
+  Flutter Analyze ✅, Flutter tests ✅, Flutter web release build ✅.
+  CI generates Drift code with `build_runner` before analyze.
 
-## Next Actions
-1. Obtain and place the required DXF file in .
-2. Re-run قراءة DXF ....
-3. Continue UI/UX refinement and prepare for device installation.
+## Active
+- App-side Drift DAO tests added (`test/content_dao_test.dart`,
+  `test/outbox_dao_test.dart`); awaiting a green CI run.
+- `markFailure`/`markApplied` corrected to honor the `OutboxStore` contract
+  (persist the service-computed entry; no double attempt counting).
+
+## Pending
+1. Client sync service: drain outbox via `apply_wir_patch`, `OutboxPolicy`
+   backoff, conflict → needs-attention UI, delta pull into the cache.
+2. Flutter Web 5k-row dashboard spike + web runtime `sql.js`/wasm assets;
+   update ADR-003.
+3. Phase 3: projects/roads/stationing CRUD + map shell.
+4. Phases 4→11; gates R1/R2/R3 with recorded evidence. R1 targets Arabic PDF +
+   QR verification and offline sync.
+
+## Evidence commands
+```bash
+# DB (local PostgreSQL 16 + PostGIS)
+./supabase/rls_tests/reset.sh && ./supabase/rls_tests/load_perf.sh && ./supabase/rls_tests/run.sh
+
+# Shared Dart package (native arm64 Dart 3.5.4)
+export PATH="/opt/dart-sdk-arm64/bin:$PATH"
+cd packages/shared && dart test/run_all.dart
+
+# Flutter (CI only; no local arm64 Flutter SDK)
+cd apps/app
+flutter pub get
+dart run build_runner build --delete-conflicting-outputs
+flutter analyze --no-fatal-infos --no-fatal-warnings
+flutter test
+flutter build web --release
+```

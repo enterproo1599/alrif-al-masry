@@ -13,8 +13,7 @@ part of 'package:alrif_app/data/local/app_database.dart';
   DraftAttachments,
   CachedProfiles,
 ])
-class ContentDao extends DatabaseAccessor<AppDatabase>
-    with _$ContentDaoMixin {
+class ContentDao extends DatabaseAccessor<AppDatabase> with _$ContentDaoMixin {
   ContentDao(super.db);
 
   // ── Projects ──────────────────────────────────────────────────────────
@@ -32,8 +31,7 @@ class ContentDao extends DatabaseAccessor<AppDatabase>
   }
 
   Future<Project?> getProjectById(String id) async {
-    final rows =
-        await (select(projects)..where((t) => t.id.equals(id))).get();
+    final rows = await (select(projects)..where((t) => t.id.equals(id))).get();
     return rows.isEmpty ? null : rows.first;
   }
 
@@ -51,8 +49,7 @@ class ContentDao extends DatabaseAccessor<AppDatabase>
     return query.get();
   }
 
-  Future<int> upsertRoad(Road road) =>
-      into(roads).insertOnConflictUpdate(road);
+  Future<int> upsertRoad(Road road) => into(roads).insertOnConflictUpdate(road);
 
   // ── Wirs ──────────────────────────────────────────────────────────────
 
@@ -122,8 +119,7 @@ class ContentDao extends DatabaseAccessor<AppDatabase>
       into(draftAttachments).insertOnConflictUpdate(attachment);
 
   Future<int> markDraftUploaded(String attachmentId, String remotePath) {
-    return (update(draftAttachments)
-          ..where((t) => t.id.equals(attachmentId)))
+    return (update(draftAttachments)..where((t) => t.id.equals(attachmentId)))
         .write(DraftAttachmentsCompanion(
       remotePath: Value(remotePath),
       uploadStatus: const Value('synced'),

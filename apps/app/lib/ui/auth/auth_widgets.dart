@@ -215,8 +215,9 @@ class AuthScaffold extends StatelessWidget {
               SafeArea(
                 child: LayoutBuilder(
                   builder: (context, constraints) {
-                    final minHeight =
-                        constraints.maxHeight > 64 ? constraints.maxHeight - 48 : 0.0;
+                    final minHeight = constraints.maxHeight > 64
+                        ? constraints.maxHeight - 48
+                        : 0.0;
                     return SingleChildScrollView(
                       keyboardDismissBehavior:
                           ScrollViewKeyboardDismissBehavior.onDrag,
@@ -291,9 +292,7 @@ class _AuthTopBar extends StatelessWidget {
         SizedBox(
           width: 48,
           height: 48,
-          child: leading == null
-              ? null
-              : Center(child: leading),
+          child: leading == null ? null : Center(child: leading),
         ),
         const Expanded(child: Center(child: _AuthBrand())),
         const SizedBox(width: 48, height: 48),
@@ -889,7 +888,9 @@ class _AuthPasswordFieldState extends State<AuthPasswordField> {
           tooltip: _obscured ? 'إظهار كلمة المرور' : 'إخفاء كلمة المرور',
           onPressed: widget.enabled ? _toggleVisibility : null,
           icon: Icon(
-            _obscured ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+            _obscured
+                ? Icons.visibility_outlined
+                : Icons.visibility_off_outlined,
             size: 21,
           ),
         ),
@@ -982,9 +983,8 @@ abstract final class AuthValidators {
     const arabicIndic = '٠١٢٣٤٥٦٧٨٩';
     const persian = '۰۱۲۳۴۵۶۷۸۹';
     for (var i = 0; i < 10; i++) {
-      result = result
-          .replaceAll(arabicIndic[i], '$i')
-          .replaceAll(persian[i], '$i');
+      result =
+          result.replaceAll(arabicIndic[i], '$i').replaceAll(persian[i], '$i');
     }
     return result.replaceAll(RegExp(r'[\s\u00A0\-()]'), '');
   }

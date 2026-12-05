@@ -19,8 +19,8 @@ class AppSettings extends ChangeNotifier {
         (e) => e.dbValue == prefs.getString('alrif.theme'),
         orElse: () => ThemeModeChoice.day,
       )
-      .._textScale = (prefs.getDouble('alrif.text_scale') ?? 1.0)
-          .clamp(0.8, 1.6);
+      .._textScale =
+          (prefs.getDouble('alrif.text_scale') ?? 1.0).clamp(0.8, 1.6);
     _instance = settings;
     return settings;
   }
@@ -63,7 +63,8 @@ class AppSettings extends ChangeNotifier {
 enum AppMode {
   easy('easy', 'سهل', 'أزرار كبيرة وخطوات موجهة، التفاصيل التقنية مخفية'),
   standard('standard', 'قياسي', 'تصفية، مقارنة، تتبع محطات وتقارير'),
-  admin('admin', 'إدارة', 'المستخدمين، الصلاحيات، التفعيل، تخصيص العلامة، سجل التدقيق');
+  admin('admin', 'إدارة',
+      'المستخدمين، الصلاحيات، التفعيل، تخصيص العلامة، سجل التدقيق');
 
   const AppMode(this.dbValue, this.label, this.description);
   final String dbValue;
@@ -181,7 +182,9 @@ class AppTheme {
         onBackground: onBackground,
         error: const Color(0xFFB3261E),
         onError: Colors.white,
-        surfaceTint: brightness == Brightness.dark ? Colors.transparent : primary.withValues(alpha: 0.08),
+        surfaceTint: brightness == Brightness.dark
+            ? Colors.transparent
+            : primary.withValues(alpha: 0.08),
       ),
       textTheme: _textTheme(brightness, textScale),
       primaryTextTheme: _textTheme(brightness, textScale),
@@ -254,23 +257,30 @@ class AppTheme {
         ),
       ),
       checkboxTheme: CheckboxThemeData(
-        checkColor: MaterialStateProperty.resolveWith<Color?>((Set<MaterialState> states) =>
-            states.contains(MaterialState.selected) ? onPrimary : onSurface),
-        fillColor: MaterialStateProperty.resolveWith<Color?>((Set<MaterialState> states) =>
-            states.contains(MaterialState.selected) ? primary : surface),
+        checkColor: MaterialStateProperty.resolveWith<Color?>(
+            (Set<MaterialState> states) =>
+                states.contains(MaterialState.selected)
+                    ? onPrimary
+                    : onSurface),
+        fillColor: MaterialStateProperty.resolveWith<Color?>(
+            (Set<MaterialState> states) =>
+                states.contains(MaterialState.selected) ? primary : surface),
         side: BorderSide(color: onSurface.withValues(alpha: 0.5)),
       ),
       switchTheme: SwitchThemeData(
-        thumbColor: MaterialStateProperty.resolveWith<Color?>((Set<MaterialState> states) =>
-            states.contains(MaterialState.selected) ? primary : surface),
-        trackColor: MaterialStateProperty.resolveWith<Color?>((Set<MaterialState> states) =>
-            states.contains(MaterialState.selected)
-                ? primary.withValues(alpha: 0.5)
-                : onSurface.withValues(alpha: 0.3)),
+        thumbColor: MaterialStateProperty.resolveWith<Color?>(
+            (Set<MaterialState> states) =>
+                states.contains(MaterialState.selected) ? primary : surface),
+        trackColor: MaterialStateProperty.resolveWith<Color?>(
+            (Set<MaterialState> states) =>
+                states.contains(MaterialState.selected)
+                    ? primary.withValues(alpha: 0.5)
+                    : onSurface.withValues(alpha: 0.3)),
       ),
       radioTheme: RadioThemeData(
-        fillColor: MaterialStateProperty.resolveWith<Color?>((Set<MaterialState> states) =>
-            states.contains(MaterialState.selected) ? primary : onSurface),
+        fillColor: MaterialStateProperty.resolveWith<Color?>(
+            (Set<MaterialState> states) =>
+                states.contains(MaterialState.selected) ? primary : onSurface),
       ),
       tooltipTheme: TooltipThemeData(
         decoration: BoxDecoration(
@@ -286,53 +296,84 @@ class AppTheme {
   }
 
   static TextTheme _textTheme(Brightness brightness, double scale) {
-    final onSurface =
-        brightness == Brightness.dark ? const Color(0xFFE0E0E0) : const Color(0xFF212121);
+    final onSurface = brightness == Brightness.dark
+        ? const Color(0xFFE0E0E0)
+        : const Color(0xFF212121);
     final base = TextTheme(
       displayLarge: TextStyle(
-        color: onSurface, fontSize: 32 * scale, fontWeight: FontWeight.w400,
+        color: onSurface,
+        fontSize: 32 * scale,
+        fontWeight: FontWeight.w400,
       ),
       displayMedium: TextStyle(
-        color: onSurface, fontSize: 28 * scale, fontWeight: FontWeight.w400,
+        color: onSurface,
+        fontSize: 28 * scale,
+        fontWeight: FontWeight.w400,
       ),
       displaySmall: TextStyle(
-        color: onSurface, fontSize: 24 * scale, fontWeight: FontWeight.w400,
+        color: onSurface,
+        fontSize: 24 * scale,
+        fontWeight: FontWeight.w400,
       ),
       headlineLarge: TextStyle(
-        color: onSurface, fontSize: 24 * scale, fontWeight: FontWeight.w700,
+        color: onSurface,
+        fontSize: 24 * scale,
+        fontWeight: FontWeight.w700,
       ),
       headlineMedium: TextStyle(
-        color: onSurface, fontSize: 20 * scale, fontWeight: FontWeight.w700,
+        color: onSurface,
+        fontSize: 20 * scale,
+        fontWeight: FontWeight.w700,
       ),
       headlineSmall: TextStyle(
-        color: onSurface, fontSize: 18 * scale, fontWeight: FontWeight.w600,
+        color: onSurface,
+        fontSize: 18 * scale,
+        fontWeight: FontWeight.w600,
       ),
       titleLarge: TextStyle(
-        color: onSurface, fontSize: 18 * scale, fontWeight: FontWeight.w600,
+        color: onSurface,
+        fontSize: 18 * scale,
+        fontWeight: FontWeight.w600,
       ),
       titleMedium: TextStyle(
-        color: onSurface, fontSize: 16 * scale, fontWeight: FontWeight.w600,
+        color: onSurface,
+        fontSize: 16 * scale,
+        fontWeight: FontWeight.w600,
       ),
       titleSmall: TextStyle(
-        color: onSurface, fontSize: 14 * scale, fontWeight: FontWeight.w600,
+        color: onSurface,
+        fontSize: 14 * scale,
+        fontWeight: FontWeight.w600,
       ),
       bodyLarge: TextStyle(
-        color: onSurface, fontSize: 16 * scale, fontWeight: FontWeight.w400,
+        color: onSurface,
+        fontSize: 16 * scale,
+        fontWeight: FontWeight.w400,
       ),
       bodyMedium: TextStyle(
-        color: onSurface, fontSize: 14 * scale, fontWeight: FontWeight.w400,
+        color: onSurface,
+        fontSize: 14 * scale,
+        fontWeight: FontWeight.w400,
       ),
       bodySmall: TextStyle(
-        color: onSurface, fontSize: 12 * scale, fontWeight: FontWeight.w400,
+        color: onSurface,
+        fontSize: 12 * scale,
+        fontWeight: FontWeight.w400,
       ),
       labelLarge: TextStyle(
-        color: onSurface, fontSize: 14 * scale, fontWeight: FontWeight.w600,
+        color: onSurface,
+        fontSize: 14 * scale,
+        fontWeight: FontWeight.w600,
       ),
       labelMedium: TextStyle(
-        color: onSurface, fontSize: 12 * scale, fontWeight: FontWeight.w500,
+        color: onSurface,
+        fontSize: 12 * scale,
+        fontWeight: FontWeight.w500,
       ),
       labelSmall: TextStyle(
-        color: onSurface, fontSize: 11 * scale, fontWeight: FontWeight.w500,
+        color: onSurface,
+        fontSize: 11 * scale,
+        fontWeight: FontWeight.w500,
       ),
     );
     return base.apply(fontFamily: 'System UI');

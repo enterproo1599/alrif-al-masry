@@ -94,22 +94,20 @@ class _SplashScreenState extends State<SplashScreen>
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        if (widget.logoBuilder != null)
-                          ...[
-                            const SizedBox(height: 24),
-                            widget.logoBuilder!(context),
-                            const SizedBox(height: 24),
-                          ],
+                        if (widget.logoBuilder != null) ...[
+                          const SizedBox(height: 24),
+                          widget.logoBuilder!(context),
+                          const SizedBox(height: 24),
+                        ],
                         // نص الاعتماد الثابت (لا يمكن حذفه أو تعديله).
                         Semantics(
                           label: kSplashCredit,
                           child: Text(
                             kSplashCredit,
-                            style: theme.textTheme.headlineSmall
-                                ?.copyWith(
-                                  color: theme.colorScheme.onSurface,
-                                  fontWeight: FontWeight.w700,
-                                ),
+                            style: theme.textTheme.headlineSmall?.copyWith(
+                              color: theme.colorScheme.onSurface,
+                              fontWeight: FontWeight.w700,
+                            ),
                             textAlign: TextAlign.center,
                             textDirection: TextDirection.rtl,
                           ),
@@ -120,10 +118,9 @@ class _SplashScreenState extends State<SplashScreen>
                             effectiveDuration.inMilliseconds > 0)
                           Text(
                             '${(effectiveDuration.inMilliseconds / 1000).toStringAsFixed(1)} ث',
-                            style: theme.textTheme.bodySmall
-                                ?.copyWith(
-                                  color: theme.colorScheme.onSurfaceVariant,
-                                ),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
                           ),
                         const SizedBox(height: 24),
                         if (!MediaQuery.of(context).disableAnimations &&
@@ -156,13 +153,12 @@ class CreditFooter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final style = (compact
-            ? theme.textTheme.bodySmall
-            : theme.textTheme.bodyMedium)
-        ?.copyWith(
-          color: theme.colorScheme.onSurfaceVariant,
-          height: 1.5,
-        );
+    final style =
+        (compact ? theme.textTheme.bodySmall : theme.textTheme.bodyMedium)
+            ?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+      height: 1.5,
+    );
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Padding(

@@ -65,8 +65,8 @@ class AboutScreen extends StatelessWidget {
             ListTile(
               leading: const Icon(Icons.text_fields),
               title: const Text('مقياس النص'),
-              trailing: Text(
-                  '${(AppSettings.instance.textScale * 100).round()}%'),
+              trailing:
+                  Text('${(AppSettings.instance.textScale * 100).round()}%'),
             ),
             const Divider(height: 32),
             const AppSectionHeader(
