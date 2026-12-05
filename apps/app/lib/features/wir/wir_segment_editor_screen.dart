@@ -151,9 +151,9 @@ class _WirSegmentEditorScreenState extends State<WirSegmentEditorScreen> {
         widget.wir.copyWith(
           overallStatus: newOverall,
           status: 'DECIDED',
-          decidedAt: Value(DateTime.now().toUtc()),
-          version: Value(widget.wir.version + 1),
-          updatedAt: Value(DateTime.now().toUtc()),
+          decidedAt: DateTime.now().toUtc(),
+          version: widget.wir.version + 1,
+          updatedAt: DateTime.now().toUtc(),
         ),
       );
 
