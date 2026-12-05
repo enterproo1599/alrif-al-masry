@@ -226,13 +226,24 @@ class _MapScreenState extends State<MapScreen> {
                   maxZoom: controller.maxZoom,
                   onMapEvent: (event) {
                     // Handle map move events to update controller state
-                    // Use _flutterMapController to get current center/zoom
-                    // as event types may not expose these properties directly
-                    if (event is MapEventMove || event is MapEventMoveEnd) {
-                      controller.setView(
-                        center: _flutterMapController.center,
-                        zoom: _flutterMapController.zoom,
-                      );
+                    // flutter_map 7.0.0 events may have camera property with center/zoom
+                    if (event is MapEventMove) {
+                      // Try to extract center and zoom from event
+                      final dynamic evt = event;
+                      if (evt.camera != null) {
+                        controller.setView(
+                          center: evt.camera.center,
+                          zoom: evt.camera.zoom,
+                        );
+                      }
+                    } else if (event is MapEventMoveEnd) {
+                      final dynamic evt = event;
+                      if (evt.camera != null) {
+                        controller.setView(
+                          center: evt.camera.center,
+                          zoom: evt.camera.zoom,
+                        );
+                      }
                     }
                   },
                   // interactionOptions removed in 7.0.0; rotation disabled by default
