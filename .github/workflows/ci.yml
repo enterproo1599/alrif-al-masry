@@ -107,6 +107,9 @@ jobs:
 
       - name: Get dependencies
         run: |
+          pwd
+          ls -la ../../packages/shared/
+          flutter --version
           flutter pub get --verbose
           flutter pub deps
 
