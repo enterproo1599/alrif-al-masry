@@ -7,6 +7,7 @@ import 'package:alrif_app/data/local/app_database.dart';
 import 'package:alrif_app/features/map/map_controller.dart'
     show MapStateController;
 import 'package:alrif_app/features/map/map_layers.dart';
+import 'package:alrif_app/features/sync/sync_status_screen.dart';
 import 'package:alrif_app/ui/common/widgets.dart';
 
 /// Full-screen map screen showing project roads, basins, and stations.
@@ -39,7 +40,6 @@ class _MapScreenState extends State<MapScreen> {
   // Stream<List<Station>>? _stationsStream;
 
   Project? _selectedProject;
-  String? _errorMessage;
   bool _isLoading = true;
 
   @override
@@ -80,7 +80,6 @@ class _MapScreenState extends State<MapScreen> {
       _selectedProject = project;
       _mapStateController.setSelectedProject(project?.id);
       _subscribeToSelectedProject(project?.id);
-      _errorMessage = null;
     });
 
     // Fit map to project extent if we have roads
@@ -227,12 +226,13 @@ class _MapScreenState extends State<MapScreen> {
                   maxZoom: controller.maxZoom,
                   onMapEvent: (event) {
                     // Handle map move events to update controller state
-                    // flutter_map 7.0.0 uses different event types
-                    if (event is MapEventMove || event is MapEventMoveEnd) {
+                    // Extract center and zoom from event if available
+                    if (event is MapEventMove) {
                       controller.setView(
-                        center: _flutterMapController.center,
-                        zoom: _flutterMapController.zoom,
-                      );
+                          center: event.center, zoom: event.zoom);
+                    } else if (event is MapEventMoveEnd) {
+                      controller.setView(
+                          center: event.center, zoom: event.zoom);
                     }
                   },
                   // interactionOptions removed in 7.0.0; rotation disabled by default
@@ -332,9 +332,6 @@ class _MapScreenState extends State<MapScreen> {
       userAgentPackageName: 'com.alrif.almasry',
       maxZoom: 19,
       tileProvider: NetworkTileProvider(),
-      errorTileCallback: (tile, error) {
-        debugPrint('Tile error: $error');
-      },
     );
   }
 
@@ -349,7 +346,7 @@ class _MapScreenState extends State<MapScreen> {
     );
   }
 
-  Widget _buildLayerMenuItem(
+  PopupMenuEntry<String> _buildLayerMenuItem(
       String layerId, String label, MapStateController controller) {
     final isVisible = controller.visibleLayers.contains(layerId);
     return CheckedPopupMenuItem<String>(
