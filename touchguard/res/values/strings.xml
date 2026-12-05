@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="app_name">لمسة تلقائية</string>
-    <string name="accessibility_description">يعمل لمسة وهمية آمنة كل 3 دقائق عندما تكون الشاشة مفتوحة. لا يصلح عطل التاتش نفسه.</string>
-</resources>

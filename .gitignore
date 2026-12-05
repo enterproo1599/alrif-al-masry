@@ -1,35 +1,33 @@
-# OS / editors
-.DS_Store
+# Build outputs
+/build/
+/build.web/
+*.dart_tool/
+.pub/
+
+# IDE
 .idea/
 .vscode/
 *.iml
 
-# Secrets
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment
 .env
-.env.*
-!.env.example
+.env.local
 
-# Flutter / Dart
-apps/app/.dart_tool/
-apps/app/build/
-apps/app/.flutter-plugins*
-apps/app/ios/Pods/
-apps/app/android/.gradle/
-packages/shared/.dart_tool/
-*.g.dart
-*.freezed.dart
+# Unrelated tablet/touch projects (not part of Al-Rif Al-Masry platform)
+reboot_touch/
+touchguard/
+touchreboot/
+fix-touch.sh
+opencode-touch-fix.sh
+minya_roads/
 
-# Supabase
-supabase/.branches/
-supabase/.temp/
-supabase/.env
-
-# Node (only if web spike requires it)
-node_modules/
-.next/
-dist/
-
-# Test artifacts
-coverage/
+# Logs
 *.log
-/tmp/
+
+# Temporary files
+*.tmp
+*.temp

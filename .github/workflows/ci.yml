@@ -11,39 +11,32 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  POSTGRES_USER: postgres
-  POSTGRES_PASSWORD: postgres
-  POSTGRES_DB: postgres
-  POSTGRES_HOST: localhost
-  POSTGRES_PORT: 5432
-
 jobs:
   database:
     name: Database Tests
     runs-on: ubuntu-latest
-    env:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: postgres
-      PGHOST: localhost
-      PGPORT: 5432
-      PGUSER: postgres
-      PGPASSWORD: postgres
-      PGDATABASE: postgres
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d postgres"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install PostgreSQL
+      - name: Install PostgreSQL client
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq postgresql-16 postgis postgresql-16-postgis-3
-          sudo systemctl start postgresql
-          sudo -u postgres psql -c "CREATE USER postgres WITH PASSWORD 'postgres';" || true
-          sudo -u postgres psql -c "ALTER USER postgres WITH PASSWORD 'postgres';" || true
-          sudo -u postgres psql -c "CREATE DATABASE postgres OWNER postgres;" || true
-          sudo -u postgres psql -c "CREATE EXTENSION IF NOT EXISTS postgis;" postgres
+          sudo apt-get install -y -qq postgresql-client-16
 
       - name: Wait for PostgreSQL to be ready
         run: |
@@ -64,6 +57,12 @@ jobs:
           ./supabase/rls_tests/reset.sh && \
           ./supabase/rls_tests/load_perf.sh && \
           ./supabase/rls_tests/run.sh
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: postgres
 
   dart-shared:
     name: Dart Shared Package

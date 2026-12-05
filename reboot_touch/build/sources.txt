@@ -1,6 +1,0 @@
-src/com/touchguard/reboot/MainActivity.java
-src/com/touchguard/reboot/TouchOverlay.java
-src/com/touchguard/reboot/TouchWatchdog.java
-src/com/touchguard/reboot/RebootService.java
-src/com/touchguard/reboot/BootReceiver.java
-src/com/touchguard/reboot/KeyWatcher.java
