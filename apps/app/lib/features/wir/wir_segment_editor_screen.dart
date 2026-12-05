@@ -148,15 +148,46 @@ class _WirSegmentEditorScreenState extends State<WirSegmentEditorScreen> {
           : (anyApproved ? 'PARTIALLY_APPROVED' : 'NOT_APPROVED');
 
       final now = DateTime.now().toUtc();
-      await widget.database.contentDao.upsertWir(
-        widget.wir.copyWith(
-          overallStatus: Value(newOverall),
-          status: Value('DECIDED'),
-          decidedAt: Value(now),
-          version: Value(widget.wir.version + 1),
-          updatedAt: Value(now),
-        ),
+      final updatedWir = Wir(
+        id: widget.wir.id,
+        reqNo: widget.wir.reqNo,
+        projectId: widget.wir.projectId,
+        companyId: widget.wir.companyId,
+        targetType: widget.wir.targetType,
+        roadId: widget.wir.roadId,
+        basinId: widget.wir.basinId,
+        element: widget.wir.element,
+        layerId: widget.wir.layerId,
+        layerDepthM: widget.wir.layerDepthM,
+        fromStationM: widget.wir.fromStationM,
+        toStationM: widget.wir.toStationM,
+        widthM: widget.wir.widthM,
+        targetAreaM2: widget.wir.targetAreaM2,
+        inspectionDescription: widget.wir.inspectionDescription,
+        status: 'DECIDED',
+        overallStatus: newOverall,
+        submittedAt: widget.wir.submittedAt,
+        decidedAt: now,
+        withdrawnAt: widget.wir.withdrawnAt,
+        withdrawalReason: widget.wir.withdrawalReason,
+        clientCapturedAt: widget.wir.clientCapturedAt,
+        clientClockOffsetS: widget.wir.clientClockOffsetS,
+        surveyComments: widget.wir.surveyComments,
+        consultantComments: widget.wir.consultantComments,
+        attemptNo: widget.wir.attemptNo,
+        supersedesWirId: widget.wir.supersedesWirId,
+        qcName: widget.wir.qcName,
+        qaName: widget.wir.qaName,
+        signatoriesJson: widget.wir.signatoriesJson,
+        qrToken: widget.wir.qrToken,
+        qrRevoked: widget.wir.qrRevoked,
+        createdBy: widget.wir.createdBy,
+        isDeleted: widget.wir.isDeleted,
+        version: widget.wir.version + 1,
+        createdAt: widget.wir.createdAt,
+        updatedAt: now,
       );
+      await widget.database.contentDao.upsertWir(updatedWir);
 
       // Queue outbox entry for review decision sync
       await _enqueueWirDecision();
