@@ -38,7 +38,7 @@ jobs:
       - name: Install PostgreSQL
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq postgresql postgis postgresql-postgis
+          sudo apt-get install -y -qq postgresql-16 postgis postgresql-16-postgis-3
           sudo systemctl start postgresql
           sudo -u postgres psql -c "CREATE USER postgres WITH PASSWORD 'postgres';" || true
           sudo -u postgres psql -c "ALTER USER postgres WITH PASSWORD 'postgres';" || true
