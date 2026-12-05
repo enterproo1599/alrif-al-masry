@@ -4,8 +4,6 @@
 /// optionally referenced resources (images, models, etc.). This parser extracts
 /// the KML content and delegates to [KmlParser].
 
-library;
-
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:archive/archive.dart';

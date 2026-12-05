@@ -6,8 +6,6 @@
 /// - Name, description, style references
 /// - Coordinates in WGS84 (EPSG:4326) lon,lat,alt order
 
-library;
-
 import 'dart:convert';
 import 'package:xml/xml.dart';
 import 'geometry_feature.dart';

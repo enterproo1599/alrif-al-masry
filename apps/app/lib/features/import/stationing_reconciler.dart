@@ -4,8 +4,6 @@
 /// declared vs. computed length tolerance (DEFAULT 0.5%), and generates
 /// a reconciliation report with options for resolution.
 
-library;
-
 import 'dart:math' show sin, cos, sqrt, asin;
 
 import 'package:alrif_shared/alrif_shared.dart'
