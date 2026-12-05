@@ -49,6 +49,21 @@ class _FakeRemote implements SyncRemote {
   }
 
   @override
+  Future<OutboxApplyResult> applyLifecycle({
+    required String operation,
+    required String idempotencyKey,
+    required Map<String, dynamic> payload,
+  }) async {
+    // Not used in these tests; returning a conflict avoids accidental calls.
+    return const OutboxApplyResult(
+      status: 'conflict',
+      serverVersion: 1,
+      expectedVersion: 1,
+      message: 'lifecycle not implemented in fake',
+    );
+  }
+
+  @override
   Future<List<SyncDelta>> fetchDelta({
     required String projectId,
     required int sinceSeq,

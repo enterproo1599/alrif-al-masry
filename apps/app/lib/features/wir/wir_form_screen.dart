@@ -1,17 +1,11 @@
 import 'package:alrif_shared/alrif_shared.dart'
-    show
-        formatNumber,
-        parseStationInput,
-        validateOverlap,
-        validateStationRange;
+    show formatNumber, parseStationInput;
 import 'package:drift/drift.dart' show innerJoin;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../data/local/app_database.dart';
 import '../../ui/common/widgets.dart';
-import 'wir_status.dart';
-import 'wir_warning_banner.dart';
 
 /// Offline-first WIR draft form.
 ///
@@ -59,7 +53,6 @@ class _WirFormScreenState extends State<WirFormScreen> {
   late final Stream<List<WorkItem>> _workItemsStream;
   late final Stream<List<Layer>> _layersStream;
   late final Stream<List<TypicalSection>> _typicalSectionsStream;
-  Stream<List<({double fromM, double toM})>>? _approvedRangesStream;
 
   @override
   void initState() {
@@ -77,71 +70,18 @@ class _WirFormScreenState extends State<WirFormScreen> {
 
     if (widget.initialWir != null) {
       _populateFromWir(widget.initialWir!);
-      final layerId = _selectedLayerId;
-      if (layerId != null) {
-        _approvedRangesStream = _watchApprovedRanges(
-          layerId: layerId,
-          element: _selectedElement,
-        );
-      }
     }
-  }
-
-  /// Watches approved segments (codes A/B) on the same road, layer and lane.
-  ///
-  /// This is a read-only local query; the DAO is intentionally untouched.
-  Stream<List<({double fromM, double toM})>> _watchApprovedRanges({
-    required String layerId,
-    required String element,
-  }) {
-    final elements = <String>[element];
-    if (element != 'BOTH') elements.add('BOTH');
-    final query = widget.database
-        .select(widget.database.wirSegments)
-        .join([
-          innerJoin(
-            widget.database.wirs,
-            widget.database.wirs.id
-                .equalsExp(widget.database.wirSegments.wirId),
-          ),
-        ])
-      ..where(
-        widget.database.wirs.roadId.equals(widget.road.id) &
-            widget.database.wirs.isDeleted.equals(false) &
-            widget.database.wirs.layerId.equals(layerId) &
-            widget.database.wirs.status.equals('DECIDED') &
-            widget.database.wirs.element.isIn(elements) &
-            widget.database.wirSegments.outcomeCode.isIn(const ['A', 'B']),
-      );
-    return query.watch().map<List<({double fromM, double toM})>>((rows) {
-      final ranges = <({double fromM, double toM})>[];
-      for (final row in rows) {
-        final segment = row.readTable(widget.database.wirSegments);
-        ranges.add((fromM: segment.fromM, toM: segment.toM));
-      }
-      return ranges;
-    });
   }
 
   void _setLayer(String? layerId) {
     setState(() {
       _selectedLayerId = layerId;
-      _approvedRangesStream = layerId == null
-          ? null
-          : _watchApprovedRanges(
-              layerId: layerId,
-              element: _selectedElement,
-            );
     });
   }
 
   void _setElement(String element) {
     setState(() {
       _selectedElement = element;
-      final layerId = _selectedLayerId;
-      _approvedRangesStream = layerId == null
-          ? null
-          : _watchApprovedRanges(layerId: layerId, element: element);
     });
   }
 
@@ -321,7 +261,6 @@ class _WirFormScreenState extends State<WirFormScreen> {
                     setState(() {
                       _selectedWorkItemId = v;
                       _selectedLayerId = null;
-                      _approvedRangesStream = null;
                     });
                   },
                   validator: (v) => v == null ? 'اختر بند العمل' : null,

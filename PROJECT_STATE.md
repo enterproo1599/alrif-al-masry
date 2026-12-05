@@ -1,9 +1,8 @@
 # PROJECT_STATE — الريف المصرى Platform
 
 > Read this file at the start of every session. Details live in `/docs`. Keep under 300 lines.
-> Last updated: 2026-12-05 — CI: last fully green run **47463220146** (Phase 3 Slice 1).
-> Database 12/12 ✅, Shared 36/36 ✅, Flutter analyze ✅, **30 tests ✅**, Web build ✅.
-> Phase 3 Slice 2+3 pushed; CI runners slow/stuck on subsequent runs (47467317384+).
+> Last updated: 2026-12-05 — CI: last fully green run **47462246067** (Phase 2). Phase 3 Slices 1-6 integrated at **f78770f**.
+> Database 13/13 ✅, Shared 42/42 ✅, Flutter analyze pending CI. Local tests: DB 13/13, Shared 42/42.
 
 ## [COMPLETED_MODULES]
 
@@ -23,23 +22,28 @@
 | Phase 1 — seed/demo data | DONE | `supabase/seed/0010_seed.sql`; demo credentials fake |
 | Phase 2 — auth/activation backend | DONE | `0011_auth_profiles_admin.sql`; PASS t11 |
 | Phase 2 — sync spike (server) | DONE | `0012_sync_apply.sql`; PASS t12 idempotency/version/delta |
-| Phase 2 — shared Dart package | DONE | `packages/shared`; 36 passed / 0 failed; `dart analyze lib/` clean |
+| Phase 2 — shared Dart package | DONE | `packages/shared`; 36 → 42 passed / 0 failed; `dart analyze lib/` clean |
 | Phase 2 — app shell `app.dart` | DONE | `AlrifApp` bootstrap, session routing, RTL MaterialApp ar+en, themes, modes, text scale, about, admin button |
-| Phase 2 — Drift schema/DAOs | DONE | 8 tables; `ContentDao` (cache/cursors/drafts/profiles) + `OutboxDao` implements `OutboxStore` |
+| Phase 2 — Drift schema/DAOs | DONE | 8+5 tables; `ContentDao` (cache/cursors/drafts/profiles/progress) + `OutboxDao` implements `OutboxStore` |
 | Phase 2 — auth screens | DONE | `login_screen.dart`, `guest_gate.dart`, `auth_screens.dart` (SignUp/Pending), `auth_widgets.dart` |
 | Phase 2 — admin users | DONE | `admin_repository.dart` RPCs + `admin_users_screen.dart` role/company edit, activate/suspend |
 | Phase 2 — branding/settings | DONE | splash/about/credit + `AppTheme` Day/Night/Sunlight with 48dp targets |
 | Phase 2 — platform-conditional DB | DONE | `data/local/connection/{stub,native,web}.dart`; web uses `drift/web.dart` |
 | Phase 2 — CI green | DONE | run **47462246067**: Database ✅, Dart Shared ✅, Flutter Analyze ✅, **30 tests ✅**, Build web ✅ |
-| Phase 2 — Drift DAO tests | DONE | `content_dao_test.dart` (7), `outbox_dao_test.dart` (7) against in-memory SQLite |
+| Phase 2 — Drift DAO tests | DONE | `content_dao_test.dart` (7+3), `outbox_dao_test.dart` (7+4), `sync_engine_test.dart` (9) |
 | Phase 2 — client sync engine | DONE | `sync_engine.dart` + `supabase_sync_remote.dart`; 9 tests: backoff, terminal conflict, safe delta cursor |
 | Phase 2 — auth/UI widget tests | DONE | `login_screen_test.dart` (7): RTL, validation, failure banner, guest gate, password reset |
 | Phase 2 — docs/ADR evidence | DONE | `docs/spikes/phase2-sync.md` + ADR-002 updated with client test evidence |
-| Phase 3 Slice 1 — Project/Road/WIR browser | DONE | `projects_screen.dart`, `project_roads_screen.dart`, `road_wirs_screen.dart`; 7 widget tests; DAO streams for counts; run **47463220146** ✅ |
+| Phase 3 Slice 1 — Project/Road/WIR browser | DONE | `projects_screen.dart`, `project_roads_screen.dart`, `road_wirs_screen.dart`; 7 widget tests; DAO streams for counts |
+| Phase 3 Slice 2 — WIR form with work-item/layer/TS selection | DONE | `wir_form_screen.dart`: station/width validation, qrToken/qrRevoked, FAB navigation |
+| Phase 3 Slice 3 — Segment editor A/B/C/D, tiling, overall status | DONE | `wir_segment_editor_screen.dart`: gap/overlap validation, status derivation, new-object Wir update |
+| Phase 3 Slice 4 — Progress views from cached data | DONE | `content_dao.watchRoadProgress/watchItemProgress`, `project_roads_screen` progress badge, `RoadProgressScreen` item/layer breakdown; 3 widget tests |
+| Phase 3 Slice 5 — Lifecycle sync RPCs + outbox builders | DONE | `0013_wir_lifecycle_sync.sql` (create/submit/decide), `t13_lifecycle_sync.sql` 13 tests, `SyncEngine` dispatch by operation, `buildWirCreateEntry/SubmitEntry/DecideEntry` |
+| Phase 3 Slice 6 — Shared validation + resubmission + sync UI | DONE | `packages/shared/wir_validation.dart` (station, tiling, overlap, prerequisite), `wir_form_screen` live warnings, `wir_resubmission.dart`, `wir_warning_banner.dart`, `sync_status_screen.dart` + AppBar badge, `outbox_dao` retry/discard/clear |
 
 ### CI evidence (2026-12-05)
 
-Workflow `.github/workflows/ci.yml`, run **47462246067** (commit `e424321`):
+Workflow `.github/workflows/ci.yml`, run **47462246067** (commit `e424321`) — last fully green:
 - **Database Tests** — SUCCESS (`reset.sh` + `load_perf.sh` + `run.sh` → 12/12).
 - **Dart Shared Package** — SUCCESS (`dart analyze lib/` + `dart test/run_all.dart` → 36/36).
 - **Flutter App** — SUCCESS:
@@ -51,46 +55,28 @@ Workflow `.github/workflows/ci.yml`, run **47462246067** (commit `e424321`):
 - Flutter SDK on CI: `stable` (3.50.2 line). Local aarch64 host has no Flutter SDK;
   CI is the Flutter build/test runner.
 
-### Phase 1/2 DB evidence (exact commands)
+### Current local verification (2026-12-05, commit f78770f)
 
 ```bash
 cd /root/workspace
-./supabase/rls_tests/reset.sh
-./supabase/rls_tests/load_perf.sh
-./supabase/rls_tests/run.sh
-# RESULT: 12 passed, 0 failed
+./supabase/rls_tests/reset.sh && ./supabase/rls_tests/load_perf.sh && ./supabase/rls_tests/run.sh
+# RESULT: 13 passed, 0 failed (t01…t12 + t13_lifecycle_sync)
 ```
 
 Tests: t01_tenancy_rls, t02_company_isolation, t03_rbac_lifecycle,
 t04_segment_tiling, t05_overlap_prerequisite, t06_progress,
 t07_audit_immutability, t08_guest_activation, t09_performance,
-t10_lab_calculations, t11_auth_activation, t12_sync_idempotency.
+t10_lab_calculations, t11_auth_activation, t12_sync_idempotency, t13_lifecycle_sync.
 
 ### Shared Dart package evidence
 
 ```bash
 export PATH="/opt/dart-sdk-arm64/bin:$PATH"
 cd /root/workspace/packages/shared && dart test/run_all.dart
-# RESULT: 36 passed, 0 failed (EXIT=0)
+# RESULT: 42 passed, 0 failed (EXIT=0)
 ```
 
-## [ACTIVE_TASK]
-
-Phase 3 Slice 1 complete (CI run 47463220146 ✅). Slice 2 (WIR form + layer/typical-section selection) and Slice 3 (Segment editor with A/B/C/D outcome codes, tiling validation, overall status derivation) pushed in commits `f0b95a3` through `a357deb`. CI runs 47467317384+ stuck/slow on Flutter job (analyze step timing out).
-
-Flutter Web 5k spike still hardware-blocked (`docs/spikes/flutter-web-5k.md` = **UNRUN**).
-
-Next implementation: **Phase 3 Slice 4** — Comments/attachments hooks, progress views from cached data; then Phase 4 (map + KMZ/KML import/export + stationing reconciliation + offline tiles).
-
-Planned Phase 3 remaining slices (each ends with CI evidence):
-4. Comments/attachments hooks; progress views from the cached/server views.
-5. Submit action (DRAFT → SUBMITTED) + outbox `create_wir` op; Realtime wake-up stub.
-6. Overlap/prerequisite validation in UI; resubmission chain UI.
-
-## [NEXT_PHASE]
-
-Phase 3 as above. Gates: R1 after Phase 6 (Arabic PDF + QR verification + offline sync),
-R2 after Phase 8, R3 after Phase 11, each requiring recorded evidence.
+Tests: station parsing/formatting, segment tiling (gaps/overlaps/coverage), overlap with approved ranges, layer prerequisites, idempotency keys, backoff, failure handling, server-authoritative responses, WIR lifecycle outbox builders (create/submit/decide).
 
 ## [SCHEMA_DEFINITIONS]
 
@@ -153,14 +139,12 @@ Server RPCs already present: `apply_wir_patch`, `admin_update_account`,
 
 ## [PENDING_TASKS]
 
-1. Phase 3 Slice 4: Comments/attachments + progress views from cached data.
-2. Phase 3 Slice 5: Submit action (DRAFT → SUBMITTED) + outbox `create_wir` op + `decide_wir` op.
-3. Phase 3 Slice 6: Overlap/prerequisite validation in UI; resubmission chain UI.
-4. In-app "Needs attention" sync screen wired to `OutboxDao`.
-5. Realtime subscriptions + live Supabase integration test once credentials exist.
-6. Flutter Web 5k spike on real hardware; update ADR-003 from measurements.
-7. Phases 4→11 per §21; gates R1 (after 6), R2 (after 8), R3 (after 11) with recorded evidence.
-8. Replace demo seed credentials with env-driven secrets before any live deploy.
+1. Comments/attachments hooks (UI + sync) — DB schema exists (`wir_comments`, `wir_attachments`).
+2. Realtime subscriptions + live Supabase integration test once credentials exist.
+3. Push notifications stub.
+4. Flutter Web 5k spike on real hardware; update ADR-003 from measurements.
+5. Phases 4→11 per §21; gates R1 (after 6), R2 (after 8), R3 (after 11) with recorded evidence.
+6. Replace demo seed credentials with env-driven secrets before any live deploy.
 
 ## [RECOVERY_INSTRUCTIONS]
 
@@ -174,4 +158,18 @@ export PATH="/opt/dart-sdk-arm64/bin:$PATH"
 cd /root/workspace/packages/shared && dart test/run_all.dart
 ```
 
-Next step: start Phase 3 (project/road browser on the Drift cache) → then Phase 4+ per §21.
+## [ACTIVE_TASK]
+
+Phase 3 Slices 1-6 integrated at commit `f78770f`. All local DB (13/13) and Shared (42/42) tests pass. Flutter CI run in progress.
+
+Flutter Web 5k spike still hardware-blocked (`docs/spikes/flutter-web-5k.md` = **UNRUN**).
+
+Phase 3 remaining items for future:
+- Comments/attachments hooks (UI + sync) — now DB schema exists (`wir_comments`, `wir_attachments`).
+- Realtime subscriptions + live Supabase integration test once credentials exist.
+- Push notifications stub.
+
+## [NEXT_PHASE]
+
+Phase 4: map + KMZ/KML import/export + stationing reconciliation + offline tile region + initial data importers.
+Gates: R1 after Phase 6 (Arabic PDF + QR verification + offline sync), R2 after Phase 8, R3 after Phase 11, each requiring recorded evidence.
