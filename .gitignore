@@ -25,6 +25,9 @@ fix-touch.sh
 opencode-touch-fix.sh
 minya_roads/
 
+# Unrelated editor plugin shims
+.opencode/plugins/token-shield/
+
 # Logs
 *.log
 

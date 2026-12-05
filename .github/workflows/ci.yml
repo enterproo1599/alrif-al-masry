@@ -36,33 +36,22 @@ jobs:
       - name: Install PostgreSQL client
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq postgresql-client-16
-
-      - name: Wait for PostgreSQL to be ready
-        run: |
-          for i in {1..60}; do
-            if pg_isready -h localhost -p 5432 -U postgres -d postgres; then
-              echo "PostgreSQL is ready"
-              sleep 5
-              exit 0
-            fi
-            echo "Waiting for PostgreSQL... ($i/60)"
-            sleep 2
-          done
-          echo "PostgreSQL failed to start"
-          exit 1
+          sudo apt-get install -y -qq postgresql-client \
+            || sudo apt-get install -y -qq postgresql-client-16
 
       - name: Run RLS tests
         run: |
-          ./supabase/rls_tests/reset.sh && \
-          ./supabase/rls_tests/load_perf.sh && \
+          # reset.sh and load_perf.sh use the postgres superuser (defaults).
+          # run.sh uses the non-owner `authenticated` role (defaults: PGUSER
+          # unset -> authenticated, PGPASSWORD unset -> auth). Do NOT export
+          # PGUSER here or the RLS tests would run as superuser and bypass RLS.
+          ./supabase/rls_tests/reset.sh
+          ./supabase/rls_tests/load_perf.sh
           ./supabase/rls_tests/run.sh
         env:
           PGHOST: localhost
-          PGPORT: 5432
-          PGUSER: postgres
-          PGPASSWORD: postgres
-          PGDATABASE: postgres
+          PGPORT: "5432"
+          TEST_DB: alrif_test
 
   dart-shared:
     name: Dart Shared Package
@@ -91,7 +80,6 @@ jobs:
   flutter-app:
     name: Flutter App
     runs-on: ubuntu-latest
-    if: always()
     defaults:
       run:
         working-directory: apps/app
@@ -106,18 +94,18 @@ jobs:
           cache: true
 
       - name: Get dependencies
-        run: |
-          pwd
-          ls -la ../../packages/shared/
-          flutter --version
-          flutter pub get --verbose
-          flutter pub deps
+        run: flutter pub get
 
       - name: Analyze
         run: flutter analyze
 
       - name: Run tests
-        run: flutter test
+        run: |
+          if [ -d test ] && [ -n "$(ls -A test 2>/dev/null)" ]; then
+            flutter test
+          else
+            echo "No test/ directory yet; skipping flutter test."
+          fi
 
       - name: Build web (release)
         run: flutter build web --release
