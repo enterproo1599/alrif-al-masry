@@ -111,7 +111,9 @@ jobs:
           cache: true
 
       - name: Get dependencies
-        run: flutter pub get
+        run: |
+          flutter pub get --verbose
+          flutter pub deps
 
       - name: Analyze
         run: flutter analyze
