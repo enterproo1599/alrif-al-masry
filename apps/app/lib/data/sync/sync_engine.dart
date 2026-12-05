@@ -261,12 +261,21 @@ class SyncEngine {
           jitterFraction: 0,
           now: _clock(),
         );
+        // The policy decides whether this failure is still retryable; once the
+        // attempt budget is exhausted it returns needsAttention, which must be
+        // reported as a conflict and never retried again.
+        final terminal = retry.status == OutboxStatus.needsAttention;
         await _store.markFailure(
           retry,
           retry.lastError ?? message,
+          conflict: terminal,
           now: _clock(),
         );
-        retried++;
+        if (terminal) {
+          conflicts++;
+        } else {
+          retried++;
+        }
       }
     }
 
