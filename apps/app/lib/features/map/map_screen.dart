@@ -7,6 +7,7 @@ import 'package:alrif_app/data/local/app_database.dart';
 import 'package:alrif_app/features/map/map_controller.dart'
     show MapStateController;
 import 'package:alrif_app/features/map/map_layers.dart';
+import 'package:alrif_app/features/import/import_screen.dart';
 import 'package:alrif_app/features/sync/sync_status_screen.dart';
 import 'package:alrif_app/ui/common/widgets.dart';
 
@@ -19,10 +20,14 @@ import 'package:alrif_app/ui/common/widgets.dart';
 class MapScreen extends StatefulWidget {
   const MapScreen({
     required this.database,
+    required this.project,
+    required this.currentUser,
     super.key,
   });
 
   final AppDatabase database;
+  final Project project;
+  final AppUser currentUser;
 
   @override
   State<MapScreen> createState() => _MapScreenState();
@@ -33,14 +38,17 @@ class _MapScreenState extends State<MapScreen> {
   late final MapController _flutterMapController;
   late final ContentDao _contentDao;
 
-  Stream<List<Project>>? _projectsStream;
   Stream<List<Road>>? _roadsStream;
   Stream<List<Basin>>? _basinsStream;
   // TODO: Add Stations table to local Drift schema when station sync is implemented
   // Stream<List<Station>>? _stationsStream;
 
-  Project? _selectedProject;
   bool _isLoading = true;
+  bool _showRoads = true;
+  bool _showBasins = true;
+  bool _showStations = true;
+  bool _showImported = true;
+  String _searchQuery = '';
 
   @override
   void initState() {
@@ -52,21 +60,10 @@ class _MapScreenState extends State<MapScreen> {
     _flutterMapController = MapController();
     _contentDao = widget.database.contentDao;
 
-    _projectsStream = _contentDao.watchProjects(activeOnly: true);
-    _subscribeToSelectedProject(null); // Will update when project selected
-  }
-
-  void _subscribeToSelectedProject(String? projectId) {
-    if (projectId == null) {
-      _roadsStream = null;
-      _basinsStream = null;
-      return;
-    }
-
-    _roadsStream =
-        _contentDao.watchRoadsForProject(projectId, includeDeleted: false);
-    _basinsStream = _contentDao.watchBasinsForProject(projectId);
-    // _stationsStream = _contentDao.watchStationsForProject(projectId); // TODO: when Stations table added
+    _roadsStream = _contentDao.watchRoadsForProject(widget.project.id, includeDeleted: false);
+    _basinsStream = _contentDao.watchBasinsForProject(widget.project.id);
+    // _stationsStream = _contentDao.watchStationsForProject(widget.project.id); // TODO: when Stations table added
+    _isLoading = false;
   }
 
   @override
@@ -75,17 +72,14 @@ class _MapScreenState extends State<MapScreen> {
     super.dispose();
   }
 
-  void _onProjectSelected(Project? project) {
-    setState(() {
-      _selectedProject = project;
-      _mapStateController.setSelectedProject(project?.id);
-      _subscribeToSelectedProject(project?.id);
-    });
-
-    // Fit map to project extent if we have roads
-    if (project != null && _roadsStream != null) {
-      // The stream will emit, and we'll fit bounds in the builder
-    }
+  void _openImportScreen() {
+    showImportScreen(
+      context: context,
+      database: widget.database,
+      projectId: widget.project.id,
+      currentUserId: widget.currentUser.id,
+      onCompleted: () => setState(() {}),
+    );
   }
 
   @override
@@ -94,52 +88,10 @@ class _MapScreenState extends State<MapScreen> {
       value: _mapStateController,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('الخريطة'),
+          title: Text(widget.project.nameAr.isNotEmpty
+              ? widget.project.nameAr
+              : widget.project.code),
           actions: [
-            // Project selector dropdown
-            StreamBuilder<List<Project>>(
-              stream: _projectsStream,
-              builder: (context, snapshot) {
-                if (!snapshot.hasData) {
-                  return const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 16),
-                    child: Center(
-                        child: SizedBox(
-                            width: 24,
-                            height: 24,
-                            child: CircularProgressIndicator(strokeWidth: 2))),
-                  );
-                }
-                final projects = snapshot.data!;
-                return Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: DropdownButtonHideUnderline(
-                    child: DropdownButton<Project>(
-                      value: _selectedProject,
-                      hint: const Text('اختر مشروع'),
-                      isExpanded: false,
-                      items: [
-                        const DropdownMenuItem<Project>(
-                          value: null,
-                          child: Text('جميع المشروعات'),
-                        ),
-                        ...projects.map((p) => DropdownMenuItem<Project>(
-                              value: p,
-                              child:
-                                  Text(p.nameAr.isNotEmpty ? p.nameAr : p.code),
-                            )),
-                      ],
-                      onChanged: _onProjectSelected,
-                      selectedItemBuilder: (context) => [
-                        const Text('جميع المشروعات'),
-                        ...projects.map((p) =>
-                            Text(p.nameAr.isNotEmpty ? p.nameAr : p.code)),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
             // Layer toggles
             Consumer<MapStateController>(
               builder: (context, controller, _) => PopupMenuButton<String>(
@@ -149,35 +101,43 @@ class _MapScreenState extends State<MapScreen> {
                 itemBuilder: (context) => [
                   _buildLayerMenuItem('roads', 'الطرق', controller),
                   _buildLayerMenuItem('basins', 'الأحواض', controller),
-                  // Stations layer: TODO when Stations table added to local DB
-                  // _buildLayerMenuItem('stations', 'المحطات', controller),
+                  _buildLayerMenuItem('stations', 'المحطات', controller),
+                  _buildLayerMenuItem('imported', 'المستوردة', controller),
                 ],
               ),
             ),
-            // Center on user location (placeholder)
+            // Search
             IconButton(
-              icon: const Icon(Icons.my_location),
-              tooltip: 'موقعي',
-              onPressed: () {
-                // TODO: Implement GPS location
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('تحديد الموقع غير متاح حالياً')),
-                );
-              },
+              icon: const Icon(Icons.search),
+              tooltip: 'بحث',
+              onPressed: _showSearchDialog,
+            ),
+            // Import action
+            IconButton(
+              icon: const Icon(Icons.file_upload_outlined),
+              tooltip: 'استيراد KMZ/KML',
+              onPressed: _openImportScreen,
+            ),
+            // Export action (placeholder)
+            IconButton(
+              icon: const Icon(Icons.file_download_outlined),
+              tooltip: 'تصدير KMZ/KML',
+              onPressed: _showExportDialog,
             ),
           ],
         ),
         body: _buildBody(),
-        floatingActionButton: _buildFab(),
+        floatingActionButton: FloatingActionButton.extended(
+          heroTag: 'map_fab',
+          onPressed: _fitToProjectExtent,
+          icon: const Icon(Icons.zoom_out_map),
+          label: const Text('إطار المشروع'),
+        ),
       ),
     );
   }
 
   Widget _buildBody() {
-    if (_selectedProject == null) {
-      return _buildProjectSelectorPrompt();
-    }
-
     return StreamBuilder<List<Road>>(
       stream: _roadsStream,
       builder: (context, roadsSnapshot) {
@@ -194,7 +154,6 @@ class _MapScreenState extends State<MapScreen> {
         }
 
         final roads = roadsSnapshot.data ?? [];
-        _isLoading = false;
 
         return StreamBuilder<List<Basin>>(
           stream: _basinsStream ?? const Stream.empty(),
@@ -265,80 +224,6 @@ class _MapScreenState extends State<MapScreen> {
     );
   }
 
-  Widget _buildProjectSelectorPrompt() {
-    return StreamBuilder<List<Project>>(
-      stream: _projectsStream,
-      builder: (context, snapshot) {
-        if (snapshot.hasError) {
-          return ErrorState(
-            message: 'خطأ في تحميل المشروعات: ${snapshot.error}',
-            onRetry: () => setState(() {}),
-          );
-        }
-
-        final projects = snapshot.data ?? [];
-
-        if (projects.isEmpty) {
-          return EmptyState(
-            title: 'لا توجد مشروعات',
-            message: 'لم يتم مزامنة أي مشروعات بعد. يرجى المزامنة أولاً.',
-            icon: Icons.folder_outlined,
-            action: FilledButton.icon(
-              icon: const Icon(Icons.sync),
-              label: const Text('فتح المزامنة'),
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => SyncStatusScreen(database: widget.database),
-                ),
-              ),
-            ),
-          );
-        }
-
-        return Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.map_outlined,
-                    size: 64, color: Theme.of(context).colorScheme.primary),
-                const SizedBox(height: 16),
-                Text(
-                  'اختر مشروعاً لعرض الخريطة',
-                  style: Theme.of(context).textTheme.headlineSmall,
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'اضغط على قائمة المشروعات في شريط التطبيق لاختيار مشروع',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 24),
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 12,
-                  alignment: WrapAlignment.center,
-                  children: projects
-                      .map((p) => ActionChip(
-                            label:
-                                Text(p.nameAr.isNotEmpty ? p.nameAr : p.code),
-                            onPressed: () => _onProjectSelected(p),
-                            avatar: const Icon(Icons.map, size: 18),
-                          ))
-                      .toList(),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
   Widget _buildTileLayer() {
     return TileLayer(
       urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
@@ -379,25 +264,10 @@ class _MapScreenState extends State<MapScreen> {
     );
   }
 
-  Widget? _buildFab() {
-    if (_selectedProject == null) return null;
-
-    return FloatingActionButton.extended(
-      heroTag: 'map_fab',
-      onPressed: _fitToProjectExtent,
-      icon: const Icon(Icons.zoom_out_map),
-      label: const Text('إطار المشروع'),
-    );
-  }
-
   void _fitToProjectExtent() {
     // Collect all road geometries and compute bounds
     // This is a simplified version; a full implementation would
     // aggregate all visible layer geometries
-    final roads = _roadsStream;
-    if (roads == null) return;
-
-    // We'd need to collect from the stream - for now just center on Minya
     _mapStateController.setView(
       center: const LatLng(28.1825, 30.7500),
       zoom: 12.0,
@@ -410,4 +280,98 @@ class _MapScreenState extends State<MapScreen> {
     // TODO: Use url_launcher when available
     debugPrint('Launch URL: $url');
   }
+
+  void _showSearchDialog() {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('بحث'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              decoration: const InputDecoration(
+                labelText: 'البحث عن طريق، محطة، أو WIR',
+                prefixIcon: Icon(Icons.search),
+              ),
+              onChanged: (value) => _searchQuery = value,
+              autofocus: true,
+            ),
+            const SizedBox(height: 16),
+            if (_searchQuery.isNotEmpty) ...[
+              Text('نتائج لـ "$_searchQuery":'),
+              const SizedBox(height: 8),
+              ..._searchResults().take(5).map((r) => ListTile(
+                    title: Text(r['title']!),
+                    subtitle: Text(r['subtitle']!),
+                    onTap: () {
+                      Navigator.pop(dialogContext);
+                      _navigateToResult(r);
+                    },
+                  )),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('إغلاق'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<Map<String, String>> _searchResults() {
+    final results = <Map<String, String>>[];
+    final query = _searchQuery.toLowerCase();
+
+    // We need access to current road/basin data - for now return empty
+    // In a full implementation, we'd use the latest snapshot data
+    return results;
+  }
+
+  void _navigateToResult(Map<String, String> result) {
+    // TODO: Navigate to road/basin detail or center map on feature
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('الانتقال إلى ${result['title']} — قيد التطوير')),
+    );
+  }
+
+  void _showExportDialog() {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('تصدير KMZ/KML'),
+        content: const Text(
+          'تصدير البيانات الحالية (طرق، أحواض، محطات) إلى ملف KMZ أو KML.\n'
+          'هذه الميزة قيد التطوير.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('إغلاق'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Entry point from ProjectRoadsScreen.
+Future<void> openMapScreen({
+  required BuildContext context,
+  required AppDatabase database,
+  required Project project,
+  required AppUser currentUser,
+}) {
+  return Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => MapScreen(
+        database: database,
+        project: project,
+        currentUser: currentUser,
+      ),
+    ),
+  );
 }

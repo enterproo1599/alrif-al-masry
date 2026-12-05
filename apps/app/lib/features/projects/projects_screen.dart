@@ -1,6 +1,7 @@
 import 'package:alrif_shared/alrif_shared.dart' show formatNumber;
 import 'package:flutter/material.dart';
 
+import '../../core/models/app_user.dart';
 import '../../data/local/app_database.dart';
 import '../../ui/common/widgets.dart';
 import 'project_roads_screen.dart';
@@ -10,12 +11,14 @@ import 'project_roads_screen.dart';
 /// Reads only the Drift cache: no network call is made from this screen, so it
 /// works unchanged in airplane mode once a sync has populated the cache.
 class ProjectsScreen extends StatelessWidget {
-  const ProjectsScreen({super.key, required this.database});
+  const ProjectsScreen(
+      {super.key, required this.database, required this.currentUser});
 
   /// Null when the platform has no working local database yet (for example a
   /// web build without the `sql.js` assets). The screen then explains the
   /// limitation instead of crashing.
   final AppDatabase? database;
+  final AppUser currentUser;
 
   @override
   Widget build(BuildContext context) {
@@ -82,6 +85,7 @@ class ProjectsScreen extends StatelessWidget {
                               builder: (_) => ProjectRoadsScreen(
                                 database: db,
                                 project: project,
+                                currentUser: currentUser,
                               ),
                             ),
                           );

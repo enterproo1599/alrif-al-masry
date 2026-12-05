@@ -1,9 +1,12 @@
 import 'package:alrif_shared/alrif_shared.dart' show formatNumber;
 import 'package:flutter/material.dart';
 
+import '../../core/models/app_user.dart';
 import '../../data/local/app_database.dart';
 import '../../ui/common/widgets.dart';
-import '../progress/road_progress_screen.dart';
+import '../map/map_screen.dart';
+import '../progress/road_progress_screen.dart'
+    hide openMapScreen; // Avoid naming conflict
 import '../wir/road_wirs_screen.dart';
 
 /// Roads of one cached project, with a live count of active WIRs per road.
@@ -12,10 +15,12 @@ class ProjectRoadsScreen extends StatelessWidget {
     super.key,
     required this.database,
     required this.project,
+    required this.currentUser,
   });
 
   final AppDatabase database;
   final Project project;
+  final AppUser currentUser;
 
   String get _title {
     if (project.nameAr.trim().isNotEmpty) return project.nameAr;
@@ -27,7 +32,21 @@ class ProjectRoadsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(_title)),
+      appBar: AppBar(
+        title: Text(_title),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.map_outlined),
+            tooltip: 'عرض الخريطة',
+            onPressed: () => openMapScreen(
+              context: context,
+              database: database,
+              project: project,
+              currentUser: currentUser,
+            ),
+          ),
+        ],
+      ),
       body: StreamBuilder<List<RoadProgress>>(
         stream: database.contentDao.watchRoadProgress(project.id),
         builder: (context, progressSnapshot) {

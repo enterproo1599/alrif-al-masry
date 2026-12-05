@@ -42,6 +42,9 @@ abstract final class OutboxStatuses {
     SyncCursors,
     DraftAttachments,
     CachedProfiles,
+    Imports,
+    GeometryFeatures,
+    ImportConflicts,
   ],
   daos: [
     ContentDao,

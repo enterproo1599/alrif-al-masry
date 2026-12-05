@@ -571,6 +571,87 @@ class ContentDao extends DatabaseAccessor<AppDatabase> with _$ContentDaoMixin {
       _ => 0.0,
     };
   }
+
+  // ── Imports ──────────────────────────────────────────────────────────────
+
+  Future<List<ImportBatch>> getImportsForProject(String projectId) {
+    final query = select(imports)
+      ..where((t) => t.projectId.equals(projectId))
+      ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]);
+    return query.get();
+  }
+
+  Stream<List<ImportBatch>> watchImportsForProject(String projectId) {
+    final query = select(imports)
+      ..where((t) => t.projectId.equals(projectId))
+      ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]);
+    return query.watch();
+  }
+
+  Future<int> upsertImportBatch(ImportBatch batch) =>
+      into(imports).insertOnConflictUpdate(batch);
+
+  Future<void> deleteImportBatch(String id) =>
+      (delete(imports)..where((t) => t.id.equals(id))).go();
+
+  // ── Geometry Features ────────────────────────────────────────────────────
+
+  Future<List<GeometryFeature>> getGeometryFeaturesForProject(
+    String projectId, {
+    String? roadId,
+  }) {
+    final query = select(geometryFeatures)
+      ..where((t) => t.projectId.equals(projectId));
+    if (roadId != null) {
+      query.where((t) => t.roadId.equals(roadId));
+    }
+    return query.get();
+  }
+
+  Stream<List<GeometryFeature>> watchGeometryFeaturesForProject(
+    String projectId, {
+    String? roadId,
+  }) {
+    final query = select(geometryFeatures)
+      ..where((t) => t.projectId.equals(projectId));
+    if (roadId != null) {
+      query.where((t) => t.roadId.equals(roadId));
+    }
+    return query.watch();
+  }
+
+  Future<int> upsertGeometryFeature(GeometryFeature feature) =>
+      into(geometryFeatures).insertOnConflictUpdate(feature);
+
+  Future<void> deleteGeometryFeature(String id) =>
+      (delete(geometryFeatures)..where((t) => t.id.equals(id))).go();
+
+  Future<void> deleteGeometryFeaturesForImport(String importId) =>
+      (delete(geometryFeatures)..where((t) => t.sourceFileId.equals(importId))).go();
+
+  // ── Import Conflicts ─────────────────────────────────────────────────────
+
+  Future<List<ImportConflict>> getImportConflicts(String importId) {
+    final query = select(importConflicts)
+      ..where((t) => t.importId.equals(importId))
+      ..orderBy([(t) => OrderingTerm.asc(t.rowNo)]);
+    return query.get();
+  }
+
+  Stream<List<ImportConflict>> watchImportConflicts(String importId) {
+    final query = select(importConflicts)
+      ..where((t) => t.importId.equals(importId))
+      ..orderBy([(t) => OrderingTerm.asc(t.rowNo)]);
+    return query.watch();
+  }
+
+  Future<int> upsertImportConflict(ImportConflict conflict) =>
+      into(importConflicts).insertOnConflictUpdate(conflict);
+
+  Future<void> markConflictResolved(String conflictId) =>
+      (update(importConflicts)
+            ..where((t) => t.id.equals(conflictId)))
+          .write(ImportConflictsCompanion(resolved: const Value(true)));
 }
 
 /// Approved progress for one cached road, derived from decided WIR segments.
