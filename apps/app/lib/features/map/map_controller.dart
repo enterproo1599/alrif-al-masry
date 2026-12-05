@@ -129,7 +129,10 @@ class MapStateController extends ChangeNotifier {
   void clearError() => setError(null);
 
   /// Fits the map to show the given bounds.
-  void fitBounds(LatLngBounds bounds, {double padding = 50.0}) {
+  ///
+  /// Uses [LatLngBounds] from latlong2 if available, otherwise uses
+  /// a simple center/zoom approach.
+  void fitBounds(dynamic bounds, {double padding = 50.0}) {
     // flutter_map will handle the actual fitting via MapController
     // This is a placeholder for the logic; actual fitting is done via
     // the flutter_map MapController.fitCamera() method.

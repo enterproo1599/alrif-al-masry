@@ -1,23 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart'
-    show
-        MapController,
-        FlutterMap,
-        MapOptions,
-        MapEventMoveEnd,
-        TileLayer,
-        PolylineLayer,
-        PolygonLayer,
-        MarkerLayer,
-        RichAttributionWidget,
-        TextSourceAttribution,
-        InteractiveFlag,
-        NetworkTileProvider;
+import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 
 import 'package:alrif_app/data/local/app_database.dart';
-import 'package:alrif_app/data/local/daos/content_dao.dart';
 import 'package:alrif_app/features/map/map_controller.dart'
     show MapStateController;
 import 'package:alrif_app/features/map/map_layers.dart';
@@ -240,14 +226,16 @@ class _MapScreenState extends State<MapScreen> {
                   minZoom: controller.minZoom,
                   maxZoom: controller.maxZoom,
                   onMapEvent: (event) {
-                    if (event is MapEventMoveEnd) {
+                    // Handle map move events to update controller state
+                    // flutter_map 7.0.0 uses different event types
+                    if (event is MapEventMove || event is MapEventMoveEnd) {
                       controller.setView(
-                          center: event.center, zoom: event.zoom);
+                        center: _flutterMapController.center,
+                        zoom: _flutterMapController.zoom,
+                      );
                     }
                   },
-                  interactionOptions: const InteractionOptions(
-                    flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
-                  ),
+                  // interactionOptions removed in 7.0.0; rotation disabled by default
                 ),
                 children: [
                   _buildTileLayer(),

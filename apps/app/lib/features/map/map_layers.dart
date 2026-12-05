@@ -3,7 +3,6 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import 'package:alrif_app/data/local/app_database.dart';
-import 'package:alrif_app/data/local/daos/content_dao.dart';
 
 /// Placeholder Station data class for map layer rendering.
 ///
@@ -83,10 +82,6 @@ class MapLayers {
         points: coordinates,
         color: color,
         strokeWidth: width,
-        isDotted: false,
-        borderColor: isSelected ? Colors.white : null,
-        borderStrokeWidth: isSelected ? 1.5 : 0,
-        tag: road.id, // For hit-testing / selection
       ));
     }
 
@@ -125,8 +120,6 @@ class MapLayers {
           color: fillColor,
           borderColor: borderColor,
           borderStrokeWidth: borderWidth,
-          isDotted: false,
-          tag: basin.id,
         ));
       }
     }
@@ -168,7 +161,6 @@ class MapLayers {
         height: _stationMarkerSize * 2,
         child: customMarkerBuilder?.call(station, isSelected) ??
             _defaultStationMarker(isSelected),
-        tag: station.id,
       );
       markers.add(marker);
     }
