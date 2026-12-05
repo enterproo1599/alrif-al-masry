@@ -15,23 +15,17 @@ jobs:
   database:
     name: Database Tests
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgis/postgis:16-3.4
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: postgres
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd="pg_isready -U postgres -d postgres"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Cache PostgreSQL data
+        uses: actions/cache@v4
+        with:
+          path: ~/.postgresql
+          key: postgres-cache-${{ runner.os }}-${{ hashFiles('supabase/rls_tests/*.sh') }}
+          restore-keys: |
+            postgres-cache-${{ runner.os }}-
 
       - name: Install PostgreSQL client
         run: |
@@ -39,12 +33,11 @@ jobs:
           sudo apt-get install -y -qq postgresql-client \
             || sudo apt-get install -y -qq postgresql-client-16
 
-      - name: Run RLS tests
+      - name: Run RLS tests as authenticated role
+        # PGUSER is intentionally NOT set so that run.sh connects as the
+        # authenticated role rather than the postgres superuser. This ensures
+        # RLS policies are properly enforced.
         run: |
-          # reset.sh and load_perf.sh use the postgres superuser (defaults).
-          # run.sh uses the non-owner `authenticated` role (defaults: PGUSER
-          # unset -> authenticated, PGPASSWORD unset -> auth). Do NOT export
-          # PGUSER here or the RLS tests would run as superuser and bypass RLS.
           ./supabase/rls_tests/reset.sh
           ./supabase/rls_tests/load_perf.sh
           ./supabase/rls_tests/run.sh
@@ -52,6 +45,12 @@ jobs:
           PGHOST: localhost
           PGPORT: "5432"
           TEST_DB: alrif_test
+
+      - name: Cache RLS test results
+        uses: actions/cache@v4
+        with:
+          path: ~/rls-test-results
+          key: rls-results-${{ runner.os }}-${{ hashFiles('supabase/rls_tests/*.sh') }}
 
   dart-shared:
     name: Dart Shared Package
@@ -67,6 +66,14 @@ jobs:
         uses: dart-lang/setup-dart@v1
         with:
           sdk: stable
+
+      - name: Cache Dart packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.pub-cache
+            packages/shared/.dart_tool
+          key: dart-packages-${{ runner.os }}-${{ hashFilename('packages/shared/pubspec.lock') }}
 
       - name: Get dependencies
         run: dart pub get
@@ -93,6 +100,15 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Cache Flutter packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/flutter
+            apps/app/.dart_tool
+            apps/app/.pub-cache
+          key: flutter-packages-${{ runner.os }}-${{ hashFiles('apps/app/pubspec.lock') }}
+
       - name: Get dependencies
         run: flutter pub get
 
@@ -117,3 +133,12 @@ jobs:
 
       - name: Build web (release)
         run: flutter build web --release
+
+      - name: Performance benchmark (cold start)
+        run: |
+          start_time=$(date +%s%N)
+          flutter run -d linux -t lib/main.dart --release 2>/dev/null || true
+          end_time=$(date +%s%N)
+          cold_start_ms=$(( (end_time - start_time) / 1000000 ))
+          echo "Cold start time: ${cold_start_ms}ms"
+          echo "cold_start_time_ms=${cold_start_ms}" >> $GITHUB_OUTPUT

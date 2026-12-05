@@ -379,3 +379,79 @@ class CachedProfiles extends Table {
   @override
   Set<Column> get primaryKey => {id};
 }
+
+/// Import batch audit log (mirrors server `imports` table).
+@TableIndex(
+  name: 'imports_project_idx',
+  columns: {#projectId, #createdAt},
+)
+@DataClassName('ImportBatch')
+class Imports extends Table {
+  TextColumn get id => text()();
+  TextColumn get projectId =>
+      text().references(Projects, #id, onDelete: KeyAction.cascade)();
+  TextColumn get companyId => text().nullable();
+  TextColumn get kind => text().withDefault(const Constant('KMZ'))();
+  TextColumn get fileName => text().withDefault(const Constant(''))();
+  TextColumn get fileHash => text().withDefault(const Constant(''))();
+  TextColumn get storagePath => text().nullable();
+  TextColumn get status => text().withDefault(const Constant('UPLOADED'))();
+  IntColumn get rowCount => integer().withDefault(const Constant<int>(0))();
+  IntColumn get errorCount => integer().withDefault(const Constant<int>(0))();
+  TextColumn get summaryJson => text().withDefault(const Constant('{}'))();
+  TextColumn get createdBy => text().withDefault(const Constant(''))();
+  DateTimeColumn get createdAt =>
+      dateTime().clientDefault(() => DateTime.now().toUtc())();
+  DateTimeColumn get committedAt => dateTime().nullable();
+  DateTimeColumn get rolledBackAt => dateTime().nullable();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Imported geometry features (mirrors server `geometry_features` table).
+@TableIndex(
+  name: 'geometry_features_project_idx',
+  columns: {#projectId},
+)
+@DataClassName('GeometryFeature')
+class GeometryFeatures extends Table {
+  TextColumn get id => text()();
+  TextColumn get projectId =>
+      text().references(Projects, #id, onDelete: KeyAction.cascade)();
+  TextColumn get roadId =>
+      text().nullable().references(Roads, #id, onDelete: KeyAction.setNull)();
+  TextColumn get featureType => text().withDefault(const Constant('POINT'))();
+  TextColumn get geometryJson => text().withDefault(const Constant('{}'))();
+  TextColumn get attributesJson => text().withDefault(const Constant('{}'))();
+  TextColumn get sourceFileId => text().nullable();
+  TextColumn get createdBy => text().withDefault(const Constant(''))();
+  DateTimeColumn get createdAt =>
+      dateTime().clientDefault(() => DateTime.now().toUtc())();
+  DateTimeColumn get updatedAt =>
+      dateTime().clientDefault(() => DateTime.now().toUtc())();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Import conflicts for reconciliation (mirrors server `import_conflicts` table).
+@TableIndex(
+  name: 'import_conflicts_import_idx',
+  columns: {#importId},
+)
+@DataClassName('ImportConflict')
+class ImportConflicts extends Table {
+  TextColumn get id => text()();
+  TextColumn get importId =>
+      text().references(Imports, #id, onDelete: KeyAction.cascade)();
+  IntColumn get rowNo => integer().withDefault(const Constant<int>(0))();
+  TextColumn get rawJson => text().withDefault(const Constant('{}'))();
+  TextColumn get error => text().withDefault(const Constant(''))();
+  BoolColumn get resolved => boolean().withDefault(const Constant(false))();
+  DateTimeColumn get createdAt =>
+      dateTime().clientDefault(() => DateTime.now().toUtc())();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}

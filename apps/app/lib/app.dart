@@ -8,9 +8,10 @@ import 'core/models/app_user.dart';
 import 'core/settings/app_settings.dart';
 import 'data/local/app_database.dart';
 import 'features/admin/admin_users_screen.dart';
+import 'features/map/map_screen.dart';
 import 'features/projects/projects_screen.dart';
 import 'features/sync/sync_status_screen.dart';
-import 'ui/auth/auth_screens.dart';
+import 'ui/auth/auth_screens.dart' hide LoginScreen, SignUpScreen;
 import 'ui/auth/login_screen.dart';
 import 'ui/branding/about_screen.dart';
 import 'ui/branding/branding_models.dart';
@@ -327,10 +328,21 @@ class DashboardScreen extends StatelessWidget {
             tooltip: 'المشروعات والطرق',
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
-                builder: (_) => ProjectsScreen(database: database),
+                builder: (_) =>
+                    ProjectsScreen(database: database, currentUser: user),
               ),
             ),
           ),
+          if (database != null)
+            IconButton(
+              icon: const Icon(Icons.map_outlined),
+              tooltip: 'الخريطة',
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => MapScreen(database: database!),
+                ),
+              ),
+            ),
           if (database != null) SyncStatusAppBarAction(database: database!),
           IconButton(
             icon: const Icon(Icons.info_outline),
