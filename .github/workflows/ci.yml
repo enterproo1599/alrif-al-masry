@@ -80,9 +80,6 @@ jobs:
   flutter-app:
     name: Flutter App
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: apps/app
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -116,4 +113,18 @@ jobs:
           fi
 
       - name: Build web (release)
-        run: flutter build web --release
+        run: |
+          cd apps/app
+          flutter build web --release
+
+      - name: Build APK (release)
+        run: |
+          cd apps/app
+          flutter build apk --release --target-platform=android-arm64
+          # APK output: apps/app/build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-apk
+          path: apps/app/build/app/outputs/flutter-apk/app-release.apk
