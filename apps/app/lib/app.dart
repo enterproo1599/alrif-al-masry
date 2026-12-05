@@ -11,7 +11,7 @@ import 'features/admin/admin_users_screen.dart';
 import 'features/map/map_screen.dart';
 import 'features/projects/projects_screen.dart';
 import 'features/sync/sync_status_screen.dart';
-import 'ui/auth/auth_screens.dart';
+import 'ui/auth/auth_screens.dart' hide LoginScreen, SignUpScreen;
 import 'ui/auth/login_screen.dart';
 import 'ui/branding/about_screen.dart';
 import 'ui/branding/branding_models.dart';

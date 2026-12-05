@@ -17,6 +17,9 @@ part of 'package:alrif_app/data/local/app_database.dart';
   SyncCursors,
   DraftAttachments,
   CachedProfiles,
+  Imports,
+  GeometryFeatures,
+  ImportConflicts,
 ])
 class ContentDao extends DatabaseAccessor<AppDatabase> with _$ContentDaoMixin {
   ContentDao(super.db);
