@@ -8,6 +8,8 @@ import 'core/models/app_user.dart';
 import 'core/settings/app_settings.dart';
 import 'data/local/app_database.dart';
 import 'features/admin/admin_users_screen.dart';
+import 'features/map/map_screen.dart';
+import 'features/offline/import_wizard_screen.dart';
 import 'features/projects/projects_screen.dart';
 import 'features/sync/sync_status_screen.dart';
 import 'ui/auth/auth_screens.dart';
@@ -323,6 +325,17 @@ class DashboardScreen extends StatelessWidget {
         title: Text(branding.appName),
         actions: [
           IconButton(
+            icon: const Icon(Icons.map_outlined),
+            tooltip: 'الخريطة',
+            onPressed: database != null
+                ? () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => MapScreen(database: database!),
+                      ),
+                    )
+                : null,
+          ),
+          IconButton(
             icon: const Icon(Icons.folder_outlined),
             tooltip: 'المشروعات والطرق',
             onPressed: () => Navigator.of(context).push(
@@ -332,6 +345,20 @@ class DashboardScreen extends StatelessWidget {
             ),
           ),
           if (database != null) SyncStatusAppBarAction(database: database!),
+          if (database != null && !user.isAnonymous)
+            IconButton(
+              icon: const Icon(Icons.upload_file),
+              tooltip: 'استيراد بيانات أولية',
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => ImportWizardScreen(
+                    database: database!,
+                    projectId: user.companyId ?? '',
+                    userId: user.id,
+                  ),
+                ),
+              ),
+            ),
           IconButton(
             icon: const Icon(Icons.info_outline),
             tooltip: 'حول التطبيق',
