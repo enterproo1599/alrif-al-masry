@@ -73,7 +73,12 @@ class RoadWirsScreen extends StatelessWidget {
             padding: const EdgeInsets.all(16),
             itemCount: wirs.length,
             separatorBuilder: (_, __) => const SizedBox(height: 10),
-            itemBuilder: (context, index) => _WirTile(wir: wirs[index]),
+            itemBuilder: (context, index) => _WirTile(
+              wir: wirs[index],
+              database: database,
+              road: road,
+              project: project!,
+            ),
           );
         },
       ),
@@ -82,14 +87,22 @@ class RoadWirsScreen extends StatelessWidget {
 }
 
 class _WirTile extends StatelessWidget {
-  const _WirTile({required this.wir});
+  const _WirTile(
+      {required this.wir,
+      required this.database,
+      required this.road,
+      required this.project});
 
   final Wir wir;
+  final AppDatabase database;
+  final Road road;
+  final Project project;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final statusColor = _statusColor(theme, wir.status);
+    final canEditSegments = wir.status != 'DRAFT' && wir.status != 'WITHDRAWN';
     return Card(
       margin: EdgeInsets.zero,
       child: ListTile(
@@ -118,6 +131,20 @@ class _WirTile extends StatelessWidget {
             ),
           ),
         ),
+        onTap: canEditSegments
+            ? () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => WirSegmentEditorScreen(
+                      database: database,
+                      wir: wir,
+                      road: road,
+                      onSaved: () => Navigator.of(context).pop(),
+                    ),
+                  ),
+                );
+              }
+            : null,
       ),
     );
   }
