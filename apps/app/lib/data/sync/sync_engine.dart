@@ -17,6 +17,15 @@ abstract class SyncRemote {
     required Map<String, dynamic> patch,
   });
 
+  /// Calls one lifecycle RPC (`apply_wir_create`, `apply_wir_submit` or
+  /// `apply_wir_decide`) for [operation]. [payload] is the already-validated
+  /// outbox payload for that operation.
+  Future<OutboxApplyResult> applyLifecycle({
+    required String operation,
+    required String idempotencyKey,
+    required Map<String, dynamic> payload,
+  });
+
   /// Reads one page of `sync_delta` rows for a project and cursor.
   Future<List<SyncDelta>> fetchDelta({
     required String projectId,
@@ -196,86 +205,52 @@ class SyncEngine {
     var conflicts = 0;
 
     for (final entry in entries) {
-      final patch = _WirPatch.tryParse(entry);
-      if (patch == null) {
-        final message = 'Unsupported or malformed outbox operation '
-            '${entry.operation}/${entry.entity}';
-        final terminal = entry.copyWith(
-          status: OutboxStatus.needsAttention,
-          attempts: entry.attempts + 1,
-          lastError: message,
-          nextAttemptAt: _clock(),
+      final _SendOutcome outcome;
+      if (entry.operation == 'patch_wir') {
+        final patch = _WirPatch.tryParse(entry);
+        if (patch == null) {
+          await _rejectMalformed(entry);
+          conflicts++;
+          continue;
+        }
+        outcome = await _settle(
+          entry,
+          () => _remote.applyPatch(
+            idempotencyKey: entry.idempotencyKey,
+            wirId: patch.wirId,
+            expectedVersion: patch.expectedVersion,
+            patch: patch.patch,
+          ),
+          baseVersion: patch.expectedVersion,
         );
-        await _store.markFailure(terminal, message,
-            conflict: true, now: _clock());
+      } else if (wirLifecycleOperations.contains(entry.operation)) {
+        final lifecycle = _WirLifecycle.tryParse(entry);
+        if (lifecycle == null) {
+          await _rejectMalformed(entry);
+          conflicts++;
+          continue;
+        }
+        outcome = await _settle(
+          entry,
+          () => _remote.applyLifecycle(
+            operation: entry.operation,
+            idempotencyKey: entry.idempotencyKey,
+            payload: lifecycle.payload,
+          ),
+          baseVersion: lifecycle.expectedVersion,
+        );
+      } else {
+        await _rejectMalformed(entry);
         conflicts++;
         continue;
       }
 
-      await _store.markSending(entry.localId);
-      try {
-        final result = await _remote.applyPatch(
-          idempotencyKey: entry.idempotencyKey,
-          wirId: patch.wirId,
-          expectedVersion: patch.expectedVersion,
-          patch: patch.patch,
-        );
-        if (result.status == 'applied') {
-          await _store.markApplied(entry.localId, result);
-          applied++;
-        } else if (result.status == 'conflict') {
-          final message = 'Server version ${result.serverVersion ?? '?'} '
-              'conflicts with base ${patch.expectedVersion}';
-          final terminal = entry.copyWith(
-            status: OutboxStatus.needsAttention,
-            attempts: entry.attempts + 1,
-            lastError: message,
-            nextAttemptAt: _clock(),
-          );
-          await _store.markFailure(terminal, message,
-              conflict: true, now: _clock());
-          conflicts++;
-        } else {
-          final message = 'Unexpected server status ${result.status}';
-          final terminal = _policy.onFailure(
-            entry,
-            message,
-            conflict: true,
-            jitterFraction: 0,
-            now: _clock(),
-          );
-          await _store.markFailure(
-            terminal,
-            terminal.lastError ?? message,
-            conflict: true,
-            now: _clock(),
-          );
-          conflicts++;
-        }
-      } catch (error) {
-        final message = error.toString();
-        final retry = _policy.onFailure(
-          entry,
-          message,
-          conflict: false,
-          jitterFraction: 0,
-          now: _clock(),
-        );
-        // The policy decides whether this failure is still retryable; once the
-        // attempt budget is exhausted it returns needsAttention, which must be
-        // reported as a conflict and never retried again.
-        final terminal = retry.status == OutboxStatus.needsAttention;
-        await _store.markFailure(
-          retry,
-          retry.lastError ?? message,
-          conflict: terminal,
-          now: _clock(),
-        );
-        if (terminal) {
-          conflicts++;
-        } else {
-          retried++;
-        }
+      if (outcome == _SendOutcome.applied) {
+        applied++;
+      } else if (outcome == _SendOutcome.retried) {
+        retried++;
+      } else {
+        conflicts++;
       }
     }
 
@@ -285,6 +260,84 @@ class SyncEngine {
       retried: retried,
       conflicts: conflicts,
     );
+  }
+
+  Future<void> _rejectMalformed(OutboxEntry entry) async {
+    final message = 'Unsupported or malformed outbox operation '
+        '${entry.operation}/${entry.entity}';
+    final terminal = entry.copyWith(
+      status: OutboxStatus.needsAttention,
+      attempts: entry.attempts + 1,
+      lastError: message,
+      nextAttemptAt: _clock(),
+    );
+    await _store.markFailure(terminal, message, conflict: true, now: _clock());
+  }
+
+  /// Sends one entry and persists the server answer. The result is always
+  /// persisted, including terminal conflicts and exhausted retries.
+  Future<_SendOutcome> _settle(
+    OutboxEntry entry,
+    Future<OutboxApplyResult> Function() send, {
+    required int? baseVersion,
+  }) async {
+    await _store.markSending(entry.localId);
+    try {
+      final result = await send();
+      if (result.status == 'applied') {
+        await _store.markApplied(entry.localId, result);
+        return _SendOutcome.applied;
+      }
+      if (result.status == 'conflict') {
+        final base = baseVersion ?? '?';
+        final message = 'Server version ${result.serverVersion ?? '?'} '
+            'conflicts with base $base';
+        final terminal = entry.copyWith(
+          status: OutboxStatus.needsAttention,
+          attempts: entry.attempts + 1,
+          lastError: message,
+          nextAttemptAt: _clock(),
+        );
+        await _store.markFailure(terminal, message,
+            conflict: true, now: _clock());
+        return _SendOutcome.conflict;
+      }
+      final message = 'Unexpected server status ${result.status}';
+      final terminal = _policy.onFailure(
+        entry,
+        message,
+        conflict: true,
+        jitterFraction: 0,
+        now: _clock(),
+      );
+      await _store.markFailure(
+        terminal,
+        terminal.lastError ?? message,
+        conflict: true,
+        now: _clock(),
+      );
+      return _SendOutcome.conflict;
+    } catch (error) {
+      final message = error.toString();
+      final retry = _policy.onFailure(
+        entry,
+        message,
+        conflict: false,
+        jitterFraction: 0,
+        now: _clock(),
+      );
+      // The policy decides whether this failure is still retryable; once the
+      // attempt budget is exhausted it returns needsAttention, which must be
+      // reported as a conflict and never retried again.
+      final terminal = retry.status == OutboxStatus.needsAttention;
+      await _store.markFailure(
+        retry,
+        retry.lastError ?? message,
+        conflict: terminal,
+        now: _clock(),
+      );
+      return terminal ? _SendOutcome.conflict : _SendOutcome.retried;
+    }
   }
 
   /// Reads one delta page and applies every row in sequence before advancing

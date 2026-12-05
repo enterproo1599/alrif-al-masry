@@ -7,6 +7,7 @@
 import '../lib/src/station.dart';
 import '../lib/src/arabic.dart';
 import '../lib/src/outbox.dart';
+import '../lib/src/wir_lifecycle.dart';
 import 'dart:io';
 
 int passed = 0;
@@ -50,17 +51,20 @@ bool _listsEqual(List a, List b) {
 
 void expectBool(bool actual, [String? message]) {
   if (!actual) {
-    throw AssertionError('expected true, got false${message == null ? '' : '\n$message'}');
+    throw AssertionError(
+        'expected true, got false${message == null ? '' : '\n$message'}');
   }
 }
 
 void expectThrows(Type expectedType, void Function() fn, [String? message]) {
   try {
     fn();
-    throw AssertionError('expected $expectedType but no exception was thrown${message == null ? '' : '\n$message'}');
+    throw AssertionError(
+        'expected $expectedType but no exception was thrown${message == null ? '' : '\n$message'}');
   } catch (e) {
     if (e.runtimeType != expectedType) {
-      throw AssertionError('expected $expectedType, got ${e.runtimeType}: $e${message == null ? '' : '\n$message'}');
+      throw AssertionError(
+          'expected $expectedType, got ${e.runtimeType}: $e${message == null ? '' : '\n$message'}');
     }
   }
 }
@@ -171,7 +175,8 @@ void main() {
         ]),
         contains('Overlap'),
       );
-      expect(validateTiling(0, 200, const [StationSegment(0, 199)]), contains('Gap'));
+      expect(validateTiling(0, 200, const [StationSegment(0, 199)]),
+          contains('Gap'));
     });
 
     test('splits an approved range and sorts it', () {
@@ -237,11 +242,13 @@ void main() {
     });
 
     test('arabicCount selects the right plural form', () {
-      expect(arabicCount(0, 'زيارة', 'زيارتان', 'زيارات', 'زيارة'), 'لا زيارات');
+      expect(
+          arabicCount(0, 'زيارة', 'زيارتان', 'زيارات', 'زيارة'), 'لا زيارات');
       expect(arabicCount(1, 'زيارة', 'زيارتان', 'زيارات', 'زيارة'), 'زيارة');
       expect(arabicCount(2, 'زيارة', 'زيارتان', 'زيارات', 'زيارة'), 'زيارتان');
       expect(arabicCount(5, 'زيارة', 'زيارتان', 'زيارات', 'زيارة'), '5 زيارات');
-      expect(arabicCount(11, 'زيارة', 'زيارتان', 'زيارات', 'زيارة'), '11 زيارة');
+      expect(
+          arabicCount(11, 'زيارة', 'زيارتان', 'زيارات', 'زيارة'), '11 زيارة');
     });
   });
 
@@ -271,16 +278,20 @@ void main() {
       expect(policy.delayFor(0, jitterFraction: 0), const Duration(seconds: 2));
       expect(policy.delayFor(1, jitterFraction: 0), const Duration(seconds: 4));
       expect(policy.delayFor(2, jitterFraction: 0), const Duration(seconds: 8));
-      expect(policy.delayFor(3, jitterFraction: 0), const Duration(seconds: 16));
+      expect(
+          policy.delayFor(3, jitterFraction: 0), const Duration(seconds: 16));
     });
 
     test('caps at fifteen minutes', () {
-      expect(policy.delayFor(30, jitterFraction: 0), const Duration(minutes: 15));
+      expect(
+          policy.delayFor(30, jitterFraction: 0), const Duration(minutes: 15));
     });
 
     test('applies a bounded jitter band', () {
-      expect(policy.delayFor(0, jitterFraction: 0.5), const Duration(milliseconds: 2200));
-      expect(policy.delayFor(0, jitterFraction: -0.5), const Duration(milliseconds: 1800));
+      expect(policy.delayFor(0, jitterFraction: 0.5),
+          const Duration(milliseconds: 2200));
+      expect(policy.delayFor(0, jitterFraction: -0.5),
+          const Duration(milliseconds: 1800));
     });
   });
 
@@ -321,13 +332,190 @@ void main() {
           SyncDecision.retry);
       expect(classifySyncResponse(const SyncResponse(statusCode: 400)),
           SyncDecision.attention);
-      expect(classifySyncResponse(const SyncResponse(statusCode: 200, conflict: true)),
+      expect(
+          classifySyncResponse(
+              const SyncResponse(statusCode: 200, conflict: true)),
           SyncDecision.attention);
     });
 
     test('decision requires the expected server version', () {
       expect(canApplyDecision(baseVersion: 3, serverVersion: 3), true);
       expect(canApplyDecision(baseVersion: 3, serverVersion: 4), false);
+    });
+  });
+
+  group('WIR lifecycle outbox builders', () {
+    final now = DateTime.utc(2026, 12, 5, 9);
+
+    test('create entry wraps the draft payload with a stable key', () {
+      final entry = buildWirCreateEntry(
+        localId: 'local-create',
+        deviceId: 'device-1',
+        wir: <String, dynamic>{
+          'project_id': 'p1',
+          'road_id': 'r1',
+          'layer_id': 'l1',
+          'from_station_m': 500,
+          'to_station_m': 560,
+        },
+        now: now,
+      );
+      expect(entry.operation, 'create_wir');
+      expect(entry.entity, 'wirs');
+      expect(entry.idempotencyKey, 'device-1_local-create');
+      expect(entry.baseVersion, isNull);
+      expect(entry.createdAt, now);
+      final wir = entry.payload['wir'] as Map;
+      expect(wir['project_id'], 'p1');
+      expect(wir['from_station_m'], 500);
+    });
+
+    test('create rejects missing project id, client status and unknown fields',
+        () {
+      expectArgumentError(() => buildWirCreateEntry(
+            localId: 'l1',
+            deviceId: 'd1',
+            wir: <String, dynamic>{},
+          ));
+      expectArgumentError(() => buildWirCreateEntry(
+            localId: 'l1',
+            deviceId: 'd1',
+            wir: <String, dynamic>{
+              'project_id': 'p1',
+              'status': 'SUBMITTED',
+            },
+          ));
+      expectArgumentError(() => buildWirCreateEntry(
+            localId: 'l1',
+            deviceId: 'd1',
+            wir: <String, dynamic>{'project_id': 'p1', 'bogus': 1},
+          ));
+      expectArgumentError(() => buildWirCreateEntry(
+            localId: 'l1',
+            deviceId: 'd1',
+            wir: <String, dynamic>{'project_id': 'p1', 'id': '  '},
+          ));
+    });
+
+    test('submit entry carries the base version and final field edits', () {
+      final entry = buildWirSubmitEntry(
+        localId: 'local-submit',
+        deviceId: 'device-1',
+        wirId: 'w1',
+        baseVersion: 3,
+        fields: <String, dynamic>{'qc_name': 'م. أحمد'},
+        now: now,
+      );
+      expect(entry.operation, 'submit_wir');
+      expect(entry.entity, 'wirs');
+      expect(entry.baseVersion, 3);
+      expect(entry.payload['wir_id'], 'w1');
+      expect(entry.payload['expected_version'], 3);
+      final fields = entry.payload['fields'] as Map;
+      expect(fields['qc_name'], 'م. أحمد');
+    });
+
+    test('submit rejects empty ids, non-positive versions and bad fields', () {
+      expectArgumentError(() => buildWirSubmitEntry(
+            localId: 'l1',
+            deviceId: 'd1',
+            wirId: '',
+            baseVersion: 1,
+          ));
+      expectArgumentError(() => buildWirSubmitEntry(
+            localId: 'l1',
+            deviceId: 'd1',
+            wirId: 'w1',
+            baseVersion: 0,
+          ));
+      expectArgumentError(() => buildWirSubmitEntry(
+            localId: 'l1',
+            deviceId: 'd1',
+            wirId: 'w1',
+            baseVersion: 1,
+            fields: <String, dynamic>{'status': 'APPROVED'},
+          ));
+    });
+
+    test('decide entry keeps every segment and its reason', () {
+      final entry = buildWirDecideEntry(
+        localId: 'local-decide',
+        deviceId: 'device-1',
+        wirId: 'w1',
+        baseVersion: 4,
+        segments: <Map<String, dynamic>>[
+          <String, dynamic>{'from_m': 0, 'to_m': 40, 'outcome_code': 'A'},
+          <String, dynamic>{
+            'from_m': 40,
+            'to_m': 100,
+            'outcome_code': 'C',
+            'reason': 'المنسوب أقل من التصميم',
+          },
+        ],
+        fields: <String, dynamic>{'consultant_comments': 'اعتماد جزئي'},
+        now: now,
+      );
+      expect(entry.operation, 'decide_wir');
+      expect(entry.baseVersion, 4);
+      expect(entry.payload['expected_version'], 4);
+      final segments = entry.payload['segments'] as List;
+      expect(segments.length, 2);
+      expect((segments[1] as Map)['outcome_code'], 'C');
+      expect((segments[1] as Map)['reason'], 'المنسوب أقل من التصميم');
+      final fields = entry.payload['fields'] as Map;
+      expect(fields['consultant_comments'], 'اعتماد جزئي');
+    });
+
+    test('decide rejects empty/gapped/malformed segments and bad fields', () {
+      expectArgumentError(() => buildWirDecideEntry(
+            localId: 'l1',
+            deviceId: 'd1',
+            wirId: 'w1',
+            baseVersion: 1,
+            segments: <Map<String, dynamic>>[],
+          ));
+      expectArgumentError(() => buildWirDecideEntry(
+            localId: 'l1',
+            deviceId: 'd1',
+            wirId: 'w1',
+            baseVersion: 1,
+            segments: <Map<String, dynamic>>[
+              <String, dynamic>{'from_m': 40, 'to_m': 40, 'outcome_code': 'A'},
+            ],
+          ));
+      expectArgumentError(() => buildWirDecideEntry(
+            localId: 'l1',
+            deviceId: 'd1',
+            wirId: 'w1',
+            baseVersion: 1,
+            segments: <Map<String, dynamic>>[
+              <String, dynamic>{'from_m': 0, 'to_m': 40, 'outcome_code': 'D'},
+            ],
+          ));
+      expectArgumentError(() => buildWirDecideEntry(
+            localId: 'l1',
+            deviceId: 'd1',
+            wirId: 'w1',
+            baseVersion: 1,
+            segments: <Map<String, dynamic>>[
+              <String, dynamic>{
+                'from_m': 0,
+                'to_m': 40,
+                'outcome_code': 'A',
+                'decided_by': 'b0000000-0000-0000-0000-000000000002',
+              },
+            ],
+          ));
+      expectArgumentError(() => buildWirDecideEntry(
+            localId: 'l1',
+            deviceId: 'd1',
+            wirId: 'w1',
+            baseVersion: 1,
+            segments: <Map<String, dynamic>>[
+              <String, dynamic>{'from_m': 0, 'to_m': 40, 'outcome_code': 'A'},
+            ],
+            fields: <String, dynamic>{'width_m': 7},
+          ));
     });
   });
 

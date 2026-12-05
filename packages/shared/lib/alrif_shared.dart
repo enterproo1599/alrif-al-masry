@@ -4,3 +4,5 @@ library;
 export 'src/arabic.dart';
 export 'src/outbox.dart';
 export 'src/station.dart';
+export 'src/wir_validation.dart';
+export 'src/wir_lifecycle.dart';

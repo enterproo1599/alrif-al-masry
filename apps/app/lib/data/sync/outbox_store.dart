@@ -13,6 +13,7 @@ class OutboxApplyResult {
     required this.status,
     this.serverVersion,
     this.expectedVersion,
+    this.wirId,
     this.message,
     this.raw = const <String, dynamic>{},
   });
@@ -22,6 +23,7 @@ class OutboxApplyResult {
       status: _stringValue(json['status']) ?? 'unknown',
       serverVersion: _intValue(json['server_version']),
       expectedVersion: _intValue(json['expected_version']),
+      wirId: _stringValue(json['wir_id']),
       message: _stringValue(json['message']),
       raw: Map<String, dynamic>.unmodifiable(json),
     );
@@ -35,6 +37,9 @@ class OutboxApplyResult {
 
   /// Version the client supplied when the conflict was detected.
   final int? expectedVersion;
+
+  /// WIR id returned by a lifecycle create/submit/decide call.
+  final String? wirId;
 
   /// Optional server detail; normally null because the RPC returns only JSON.
   final String? message;
@@ -50,6 +55,7 @@ class OutboxApplyResult {
     result['status'] = status;
     if (serverVersion != null) result['server_version'] = serverVersion;
     if (expectedVersion != null) result['expected_version'] = expectedVersion;
+    if (wirId != null) result['wir_id'] = wirId;
     if (message != null) result['message'] = message;
     return result;
   }

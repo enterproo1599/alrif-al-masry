@@ -264,4 +264,277 @@ void main() {
     expect((await db.contentDao.getWirsForRoad('r3')).single.id, 'w3');
     expect((await db.contentDao.getWirSegments('w3')).single.id, 's3');
   });
+
+  test('watchRoadProgress sums only effective A/B segment lengths', () async {
+    final road = (await db.contentDao.getRoadsForProject('p1'))
+        .firstWhere((r) => r.id == 'r1');
+    await db.contentDao.upsertRoad(road.copyWith(declaredLengthM: 100));
+
+    await db.into(db.wirs).insert(WirsCompanion.insert(
+          id: 'prog-w1',
+          projectId: 'p1',
+          roadId: const Value('r1'),
+          status: const Value('DECIDED'),
+          overallStatus: const Value('PARTIALLY_APPROVED'),
+        ));
+    await db.batch((batch) {
+      batch.insertAll(db.wirSegments, [
+        WirSegmentsCompanion.insert(
+          id: 'prog-s1',
+          wirId: 'prog-w1',
+          fromM: const Value(0.0),
+          toM: const Value(20.0),
+          outcomeCode: const Value('A'),
+        ),
+        WirSegmentsCompanion.insert(
+          id: 'prog-s2',
+          wirId: 'prog-w1',
+          fromM: const Value(20.0),
+          toM: const Value(35.0),
+          outcomeCode: const Value('B'),
+        ),
+        WirSegmentsCompanion.insert(
+          id: 'prog-s3',
+          wirId: 'prog-w1',
+          fromM: const Value(35.0),
+          toM: const Value(50.0),
+          outcomeCode: const Value('C'),
+        ),
+        WirSegmentsCompanion.insert(
+          id: 'prog-s4',
+          wirId: 'prog-w1',
+          fromM: const Value(50.0),
+          toM: const Value(60.0),
+          outcomeCode: const Value('D'),
+        ),
+      ]);
+    });
+
+    // A soft-deleted decided WIR must not contribute.
+    await db.into(db.wirs).insert(WirsCompanion.insert(
+          id: 'prog-w-deleted',
+          projectId: 'p1',
+          roadId: const Value('r1'),
+          status: const Value('DECIDED'),
+          isDeleted: const Value(true),
+        ));
+    await db.into(db.wirSegments).insert(WirSegmentsCompanion.insert(
+          id: 'prog-s-deleted',
+          wirId: 'prog-w-deleted',
+          fromM: const Value(0.0),
+          toM: const Value(100.0),
+          outcomeCode: const Value('A'),
+        ));
+
+    final progress = await db.contentDao.watchRoadProgress('p1').first;
+    final r1 = progress.firstWhere((p) => p.roadId == 'r1');
+    expect(r1.approvedLengthM, 35, reason: '20 + 15 approved, C/D excluded');
+    expect(r1.declaredLengthM, 100);
+    expect(r1.progressPct, 35);
+    expect(r1.isException, isFalse);
+    expect(progress.any((p) => p.roadId == 'r2'), isFalse,
+        reason: 'soft-deleted roads are excluded');
+  });
+
+  test('watchRoadProgress ignores segments superseded by a later WIR',
+      () async {
+    final road = (await db.contentDao.getRoadsForProject('p1'))
+        .firstWhere((r) => r.id == 'r1');
+    await db.contentDao.upsertRoad(road.copyWith(declaredLengthM: 100));
+
+    await db.into(db.wirs).insert(WirsCompanion.insert(
+          id: 'sup-base',
+          projectId: 'p1',
+          roadId: const Value('r1'),
+          status: const Value('DECIDED'),
+        ));
+    await db.into(db.wirs).insert(WirsCompanion.insert(
+          id: 'sup-later',
+          projectId: 'p1',
+          roadId: const Value('r1'),
+          status: const Value('DECIDED'),
+          supersedesWirId: const Value('sup-base'),
+          attemptNo: const Value(2),
+        ));
+    await db.batch((batch) {
+      batch.insertAll(db.wirSegments, [
+        WirSegmentsCompanion.insert(
+          id: 'sup-s-base',
+          wirId: 'sup-base',
+          fromM: const Value(0.0),
+          toM: const Value(20.0),
+          outcomeCode: const Value('A'),
+        ),
+        WirSegmentsCompanion.insert(
+          id: 'sup-s-later',
+          wirId: 'sup-later',
+          fromM: const Value(0.0),
+          toM: const Value(20.0),
+          outcomeCode: const Value('A'),
+        ),
+      ]);
+    });
+
+    final progress = await db.contentDao.watchRoadProgress('p1').first;
+    final r1 = progress.firstWhere((p) => p.roadId == 'r1');
+    expect(r1.approvedLengthM, 20,
+        reason: 'the superseding segment replaces the base segment');
+  });
+
+  test('watchItemProgress derives approved length, area and volume', () async {
+    await db.batch((batch) {
+      batch.insertAll(db.workItems, [
+        WorkItemsCompanion.insert(
+          id: 'ip-wi-length',
+          projectId: 'p1',
+          code: const Value('FARMA'),
+          nameAr: const Value('فرمة'),
+          unit: const Value('m'),
+          quantityBasis: const Value('LENGTH'),
+          sortOrder: const Value(1),
+        ),
+        WorkItemsCompanion.insert(
+          id: 'ip-wi-area',
+          projectId: 'p1',
+          code: const Value('AREA'),
+          nameAr: const Value('مساحة'),
+          unit: const Value('m2'),
+          quantityBasis: const Value('AREA'),
+          sortOrder: const Value(2),
+        ),
+        WorkItemsCompanion.insert(
+          id: 'ip-wi-volume',
+          projectId: 'p1',
+          code: const Value('HAFR'),
+          nameAr: const Value('حفر'),
+          unit: const Value('m3'),
+          quantityBasis: const Value('VOLUME'),
+          sortOrder: const Value(3),
+        ),
+      ]);
+      batch.insertAll(db.layers, [
+        LayersCompanion.insert(
+          id: 'ip-lay-length',
+          projectId: 'p1',
+          workItemId: 'ip-wi-length',
+          code: const Value('L1'),
+          nameAr: const Value('طبقة الطول'),
+          sequenceNo: const Value(1),
+        ),
+        LayersCompanion.insert(
+          id: 'ip-lay-area',
+          projectId: 'p1',
+          workItemId: 'ip-wi-area',
+          code: const Value('L2'),
+          nameAr: const Value('طبقة المساحة'),
+          sequenceNo: const Value(1),
+          defaultWidthM: const Value(4.0),
+        ),
+        LayersCompanion.insert(
+          id: 'ip-lay-volume',
+          projectId: 'p1',
+          workItemId: 'ip-wi-volume',
+          code: const Value('L3'),
+          nameAr: const Value('طبقة الحجم'),
+          sequenceNo: const Value(1),
+          defaultWidthM: const Value(4.0),
+          defaultThicknessM: const Value(0.5),
+        ),
+      ]);
+    });
+
+    await db.batch((batch) {
+      batch.insertAll(db.wirs, [
+        WirsCompanion.insert(
+          id: 'ip-w-length',
+          projectId: 'p1',
+          roadId: const Value('r1'),
+          status: const Value('DECIDED'),
+          layerId: const Value('ip-lay-length'),
+        ),
+        WirsCompanion.insert(
+          id: 'ip-w-area',
+          projectId: 'p1',
+          roadId: const Value('r1'),
+          status: const Value('DECIDED'),
+          layerId: const Value('ip-lay-area'),
+        ),
+        WirsCompanion.insert(
+          id: 'ip-w-volume',
+          projectId: 'p1',
+          roadId: const Value('r1'),
+          status: const Value('DECIDED'),
+          layerId: const Value('ip-lay-volume'),
+          widthM: const Value(5.0),
+          layerDepthM: const Value(0.3),
+        ),
+      ]);
+      batch.insertAll(db.wirSegments, [
+        WirSegmentsCompanion.insert(
+          id: 'ip-s-len-a',
+          wirId: 'ip-w-length',
+          fromM: const Value(0.0),
+          toM: const Value(30.0),
+          outcomeCode: const Value('A'),
+        ),
+        WirSegmentsCompanion.insert(
+          id: 'ip-s-len-b',
+          wirId: 'ip-w-length',
+          fromM: const Value(30.0),
+          toM: const Value(40.0),
+          outcomeCode: const Value('B'),
+        ),
+        WirSegmentsCompanion.insert(
+          id: 'ip-s-len-c',
+          wirId: 'ip-w-length',
+          fromM: const Value(40.0),
+          toM: const Value(50.0),
+          outcomeCode: const Value('C'),
+        ),
+        WirSegmentsCompanion.insert(
+          id: 'ip-s-area',
+          wirId: 'ip-w-area',
+          fromM: const Value(0.0),
+          toM: const Value(10.0),
+          outcomeCode: const Value('A'),
+        ),
+        WirSegmentsCompanion.insert(
+          id: 'ip-s-vol-a',
+          wirId: 'ip-w-volume',
+          fromM: const Value(0.0),
+          toM: const Value(20.0),
+          outcomeCode: const Value('A'),
+        ),
+        WirSegmentsCompanion.insert(
+          id: 'ip-s-vol-d',
+          wirId: 'ip-w-volume',
+          fromM: const Value(20.0),
+          toM: const Value(30.0),
+          outcomeCode: const Value('D'),
+        ),
+      ]);
+    });
+
+    final items = await db.contentDao.watchItemProgress('r1').first;
+    expect(items.map((i) => i.workItemId).toList(),
+        ['ip-wi-length', 'ip-wi-area', 'ip-wi-volume']);
+
+    final length = items.firstWhere((i) => i.workItemId == 'ip-wi-length');
+    expect(length.approvedQuantity, 40, reason: '30 + 10, C excluded');
+    expect(length.unit, 'm');
+    expect(length.layerName, 'طبقة الطول');
+
+    final area = items.firstWhere((i) => i.workItemId == 'ip-wi-area');
+    expect(area.approvedQuantity, 40, reason: '10 m x 4 m layer width');
+
+    final volume = items.firstWhere((i) => i.workItemId == 'ip-wi-volume');
+    expect(volume.approvedQuantity, closeTo(30, 1e-9),
+        reason: '20 m x 5 m x 0.3 m, D excluded');
+  });
+
+  test('watchItemProgress is empty without decided approved segments',
+      () async {
+    final items = await db.contentDao.watchItemProgress('r1').first;
+    expect(items, isEmpty);
+  });
 }

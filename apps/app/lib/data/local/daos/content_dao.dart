@@ -327,4 +327,300 @@ class ContentDao extends DatabaseAccessor<AppDatabase> with _$ContentDaoMixin {
     await (delete(basins)..where((t) => t.projectId.equals(projectId))).go();
     return (delete(projects)..where((t) => t.id.equals(projectId))).go();
   }
+
+  // ── Progress ──────────────────────────────────────────────────────────
+
+  /// Approved length and declared length per road in [projectId].
+  ///
+  /// Reads the cached `wirs` + `wir_segments` in a single reactive query. A
+  /// segment counts only when its WIR is DECIDED, not deleted, targets a road
+  /// and its outcome code is A/B. Segments superseded by a later decided WIR
+  /// covering the same location are skipped, mirroring the server's
+  /// `v_effective_approved_segments` view.
+  Stream<List<RoadProgress>> watchRoadProgress(String projectId) {
+    final query = select(roads).join([
+      leftOuterJoin(
+        wirs,
+        wirs.roadId.equalsExp(roads.id) &
+            wirs.targetType.equals('ROAD_SEGMENT'),
+      ),
+      leftOuterJoin(wirSegments, wirSegments.wirId.equalsExp(wirs.id)),
+    ])
+      ..where(
+          roads.projectId.equals(projectId) & roads.isDeleted.equals(false));
+
+    return query.watch().map(_mapRoadProgress);
+  }
+
+  List<RoadProgress> _mapRoadProgress(List<TypedResult> rows) {
+    final roadById = <String, Road>{};
+    final wirById = <String, Wir>{};
+    final segmentById = <String, WirSegment>{};
+    for (final row in rows) {
+      final road = row.readTable(roads);
+      roadById[road.id] = road;
+      final wir = row.readTableOrNull(wirs);
+      if (wir != null) wirById[wir.id] = wir;
+      final segment = row.readTableOrNull(wirSegments);
+      if (segment != null) segmentById[segment.id] = segment;
+    }
+
+    final approvedByRoad = <String, double>{};
+    for (final entry in _effectiveApprovedSegments(
+      wirById.values,
+      segmentById.values,
+    )) {
+      final roadId = entry.wir.roadId;
+      if (roadId == null) continue;
+      final length = entry.segment.toM - entry.segment.fromM;
+      if (length <= 0) continue;
+      approvedByRoad[roadId] = (approvedByRoad[roadId] ?? 0.0) + length;
+    }
+
+    final result = <RoadProgress>[];
+    for (final road in roadById.values) {
+      final approved = approvedByRoad[road.id] ?? 0.0;
+      final declared = road.declaredLengthM;
+      final rawPct = declared > 0 ? approved / declared * 100 : 0.0;
+      result.add(RoadProgress(
+        roadId: road.id,
+        approvedLengthM: approved,
+        declaredLengthM: declared,
+        progressPct: rawPct > 100 ? 100.0 : rawPct,
+        isException: declared > 0 && approved > declared,
+      ));
+    }
+    result.sort((a, b) => a.roadId.compareTo(b.roadId));
+    return result;
+  }
+
+  /// Approved quantity per work item/layer on [roadId].
+  ///
+  /// Quantities follow the server item view: length (m), area (m² = length ×
+  /// width) or volume (m³ = length × width × thickness). Width/thickness are
+  /// resolved from the WIR override, then the matching typical section, then
+  /// the layer default, exactly like `v_effective_approved_segments`.
+  Stream<List<ItemProgress>> watchItemProgress(String roadId) {
+    final query = select(wirs).join([
+      leftOuterJoin(wirSegments, wirSegments.wirId.equalsExp(wirs.id)),
+      leftOuterJoin(layers, layers.id.equalsExp(wirs.layerId)),
+      leftOuterJoin(workItems, workItems.id.equalsExp(layers.workItemId)),
+      leftOuterJoin(
+        typicalSections,
+        typicalSections.roadId.equalsExp(wirs.roadId) &
+            typicalSections.layerId.equalsExp(wirs.layerId) &
+            typicalSections.element.equalsExp(wirs.element) &
+            typicalSections.isActive.equals(true),
+      ),
+    ])
+      ..where(wirs.roadId.equals(roadId));
+
+    return query.watch().map(_mapItemProgress);
+  }
+
+  List<ItemProgress> _mapItemProgress(List<TypedResult> rows) {
+    final wirById = <String, Wir>{};
+    final layerById = <String, Layer>{};
+    final workItemById = <String, WorkItem>{};
+    final segmentById = <String, WirSegment>{};
+    final typicalByKey = <String, TypicalSection>{};
+    for (final row in rows) {
+      final wir = row.readTable(wirs);
+      wirById[wir.id] = wir;
+      final segment = row.readTableOrNull(wirSegments);
+      if (segment != null) segmentById[segment.id] = segment;
+      final layer = row.readTableOrNull(layers);
+      if (layer != null) layerById[layer.id] = layer;
+      final workItem = row.readTableOrNull(workItems);
+      if (workItem != null) workItemById[workItem.id] = workItem;
+      final typical = row.readTableOrNull(typicalSections);
+      if (typical != null) {
+        final key =
+            _typicalKey(typical.roadId, typical.layerId, typical.element);
+        typicalByKey.putIfAbsent(key, () => typical);
+      }
+    }
+
+    final totals =
+        <String, ({WorkItem workItem, Layer layer, double quantity})>{};
+    for (final entry in _effectiveApprovedSegments(
+      wirById.values,
+      segmentById.values,
+    )) {
+      final wir = entry.wir;
+      final layerId = wir.layerId;
+      if (layerId == null) continue;
+      final layer = layerById[layerId];
+      if (layer == null) continue;
+      final workItem = workItemById[layer.workItemId];
+      if (workItem == null) continue;
+
+      final length = entry.segment.toM - entry.segment.fromM;
+      if (length <= 0) continue;
+
+      final typical =
+          typicalByKey[_typicalKey(wir.roadId ?? '', layerId, wir.element)];
+      final width = wir.widthM ?? typical?.widthM ?? layer.defaultWidthM ?? 0.0;
+      final thickness = wir.layerDepthM ??
+          typical?.thicknessM ??
+          layer.defaultThicknessM ??
+          0.0;
+      final quantity = _approvedQuantity(
+        basis: workItem.quantityBasis,
+        lengthM: length,
+        widthM: width,
+        thicknessM: thickness,
+      );
+      if (quantity <= 0) continue;
+
+      final key = '${workItem.id}|$layerId';
+      final previous = totals[key];
+      totals[key] = (
+        workItem: workItem,
+        layer: layer,
+        quantity: (previous?.quantity ?? 0.0) + quantity,
+      );
+    }
+
+    final entries = totals.values.toList()
+      ..sort((a, b) {
+        final bySort = a.workItem.sortOrder.compareTo(b.workItem.sortOrder);
+        if (bySort != 0) return bySort;
+        final bySequence = a.layer.sequenceNo.compareTo(b.layer.sequenceNo);
+        if (bySequence != 0) return bySequence;
+        return a.layer.nameAr.compareTo(b.layer.nameAr);
+      });
+
+    return [
+      for (final entry in entries)
+        ItemProgress(
+          workItemId: entry.workItem.id,
+          workItemCode: entry.workItem.code,
+          workItemName: entry.workItem.nameAr,
+          layerId: entry.layer.id,
+          layerCode: entry.layer.code,
+          layerName: entry.layer.nameAr,
+          unit: entry.workItem.unit,
+          quantityBasis: entry.workItem.quantityBasis,
+          approvedQuantity: entry.quantity,
+        ),
+    ];
+  }
+
+  /// Segments that count toward progress: decided, non-deleted road WIRs with
+  /// an A/B outcome that is not superseded by a later decided WIR.
+  List<({Wir wir, WirSegment segment})> _effectiveApprovedSegments(
+    Iterable<Wir> allWirs,
+    Iterable<WirSegment> allSegments,
+  ) {
+    final wirById = {for (final wir in allWirs) wir.id: wir};
+    final segmentsByWir = <String, List<WirSegment>>{};
+    for (final segment in allSegments) {
+      segmentsByWir
+          .putIfAbsent(segment.wirId, () => <WirSegment>[])
+          .add(segment);
+    }
+
+    bool countsAsProgress(String code) => code == 'A' || code == 'B';
+
+    final superseding = <String, List<WirSegment>>{};
+    for (final wir in wirById.values) {
+      final baseId = wir.supersedesWirId;
+      if (baseId == null) continue;
+      if (wir.status != 'DECIDED' || wir.isDeleted) continue;
+      final approved = (segmentsByWir[wir.id] ?? const <WirSegment>[])
+          .where((segment) => countsAsProgress(segment.outcomeCode));
+      superseding.putIfAbsent(baseId, () => <WirSegment>[]).addAll(approved);
+    }
+
+    final result = <({Wir wir, WirSegment segment})>[];
+    for (final segment in allSegments) {
+      final wir = wirById[segment.wirId];
+      if (wir == null) continue;
+      if (wir.status != 'DECIDED' || wir.isDeleted) continue;
+      if (wir.targetType != 'ROAD_SEGMENT') continue;
+      if (!countsAsProgress(segment.outcomeCode)) continue;
+      final blockers = superseding[wir.id];
+      final blocked = blockers != null &&
+          blockers.any((later) =>
+              later.fromM < segment.toM && later.toM > segment.fromM);
+      if (blocked) continue;
+      result.add((wir: wir, segment: segment));
+    }
+    return result;
+  }
+
+  static String _typicalKey(
+    String roadId,
+    String layerId,
+    String element,
+  ) =>
+      '$roadId|$layerId|$element';
+
+  static double _approvedQuantity({
+    required String basis,
+    required double lengthM,
+    required double widthM,
+    required double thicknessM,
+  }) {
+    return switch (basis.toUpperCase()) {
+      'LENGTH' => lengthM,
+      'AREA' => lengthM * widthM,
+      'VOLUME' => lengthM * widthM * thicknessM,
+      'COUNT' => 1.0,
+      _ => 0.0,
+    };
+  }
+}
+
+/// Approved progress for one cached road, derived from decided WIR segments.
+class RoadProgress {
+  const RoadProgress({
+    required this.roadId,
+    required this.approvedLengthM,
+    required this.declaredLengthM,
+    required this.progressPct,
+    required this.isException,
+  });
+
+  final String roadId;
+
+  /// Sum of effective approved segment lengths (m).
+  final double approvedLengthM;
+
+  /// Design length from the cached road row (m).
+  final double declaredLengthM;
+
+  /// Approved/declared percentage, clamped to 100 for display.
+  final double progressPct;
+
+  /// True when approved length exceeds the declared design length.
+  final bool isException;
+}
+
+/// Approved quantity for one work item/layer on a road.
+class ItemProgress {
+  const ItemProgress({
+    required this.workItemId,
+    required this.workItemCode,
+    required this.workItemName,
+    required this.layerId,
+    required this.layerCode,
+    required this.layerName,
+    required this.unit,
+    required this.quantityBasis,
+    required this.approvedQuantity,
+  });
+
+  final String workItemId;
+  final String workItemCode;
+  final String workItemName;
+  final String layerId;
+  final String layerCode;
+  final String layerName;
+  final String unit;
+  final String quantityBasis;
+
+  /// Sum of effective approved quantities in [unit].
+  final double approvedQuantity;
 }

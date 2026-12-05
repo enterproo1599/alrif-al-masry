@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:alrif_app/data/local/app_database.dart';
 import 'package:alrif_app/data/sync/outbox_store.dart';
 import 'package:alrif_shared/alrif_shared.dart' as shared;
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 
 /// Exercises the Drift outbox against a real in-memory SQLite database.
@@ -220,5 +221,84 @@ void main() {
     expect(counts[shared.OutboxStatus.needsAttention], 1);
     expect(counts[shared.OutboxStatus.pending], 0);
     expect(counts.keys, containsAll(shared.OutboxStatus.values));
+  });
+
+  test('watchNeedsAttention streams only unresolved rows', () async {
+    await db.outboxDao.enqueue(entry(localId: 'pending'));
+    await db.outboxDao.enqueue(
+      entry(
+        localId: 'attention',
+        status: shared.OutboxStatus.needsAttention,
+      ).copyWith(lastError: 'server conflict'),
+    );
+
+    final rows = await db.outboxDao.watchNeedsAttention().first;
+
+    expect(rows.map((row) => row.id).toList(), ['attention']);
+    expect(rows.single.needsAttention, isTrue);
+    expect(rows.single.lastError, 'server conflict');
+  });
+
+  test('retryNow resets scheduling but keeps the idempotency key and payload',
+      () async {
+    await db.outboxDao.enqueue(
+      entry(
+        localId: 'retry-me',
+        attempts: 6,
+        status: shared.OutboxStatus.needsAttention,
+      ).copyWith(lastError: 'kept for audit'),
+    );
+
+    await db.outboxDao.retryNow('retry-me');
+
+    final stored = await row('retry-me');
+    expect(stored.status, OutboxStatuses.pending);
+    expect(stored.attempts, 0);
+    expect(stored.needsAttention, isFalse);
+    expect(stored.lastError, isNull);
+    expect(stored.idempotencyKey, 'dev_retry-me');
+    expect(jsonDecode(stored.payloadJson), {'status': 'SUBMITTED'});
+    expect(await db.outboxDao.listNeedsAttention(), isEmpty);
+    final due = await db.outboxDao.due(
+      now: DateTime.now().toUtc().add(const Duration(seconds: 1)),
+    );
+    expect(due.map((e) => e.localId).toList(), ['retry-me']);
+  });
+
+  test('discard deletes the row and reports the affected count', () async {
+    await db.outboxDao.enqueue(entry(localId: 'discard-me'));
+
+    expect(await db.outboxDao.discard('discard-me'), 1);
+    expect(await db.outboxDao.discard('discard-me'), 0);
+
+    final rows = await (db.select(db.outboxEntries)
+          ..where((t) => t.id.equals('discard-me')))
+        .get();
+    expect(rows, isEmpty);
+  });
+
+  test('clearSynced removes only synced rows older than the cutoff', () async {
+    await db.outboxDao.enqueue(
+        entry(localId: 'old-synced', status: shared.OutboxStatus.synced));
+    await db.outboxDao.enqueue(
+        entry(localId: 'new-synced', status: shared.OutboxStatus.synced));
+    await db.outboxDao.enqueue(entry(localId: 'pending'));
+
+    final cutoff = now;
+    await (db.update(db.outboxEntries)..where((t) => t.id.equals('old-synced')))
+        .write(OutboxEntriesCompanion(
+      updatedAt: Value(cutoff.subtract(const Duration(hours: 1))),
+    ));
+    await (db.update(db.outboxEntries)..where((t) => t.id.equals('new-synced')))
+        .write(OutboxEntriesCompanion(
+      updatedAt: Value(cutoff.add(const Duration(hours: 1))),
+    ));
+
+    final removed = await db.outboxDao.clearSynced(cutoff: cutoff);
+
+    expect(removed, 1);
+    final ids =
+        (await db.select(db.outboxEntries).get()).map((row) => row.id).toSet();
+    expect(ids, {'new-synced', 'pending'});
   });
 }

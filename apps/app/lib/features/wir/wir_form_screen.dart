@@ -1,11 +1,17 @@
 import 'package:alrif_shared/alrif_shared.dart'
-    show formatNumber, toWesternDigits;
+    show
+        formatNumber,
+        parseStationInput,
+        validateOverlap,
+        validateStationRange;
+import 'package:drift/drift.dart' show innerJoin;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../data/local/app_database.dart';
 import '../../ui/common/widgets.dart';
 import 'wir_status.dart';
+import 'wir_warning_banner.dart';
 
 /// Offline-first WIR draft form.
 ///
@@ -53,6 +59,7 @@ class _WirFormScreenState extends State<WirFormScreen> {
   late final Stream<List<WorkItem>> _workItemsStream;
   late final Stream<List<Layer>> _layersStream;
   late final Stream<List<TypicalSection>> _typicalSectionsStream;
+  Stream<List<({double fromM, double toM})>>? _approvedRangesStream;
 
   @override
   void initState() {
@@ -70,7 +77,72 @@ class _WirFormScreenState extends State<WirFormScreen> {
 
     if (widget.initialWir != null) {
       _populateFromWir(widget.initialWir!);
+      final layerId = _selectedLayerId;
+      if (layerId != null) {
+        _approvedRangesStream = _watchApprovedRanges(
+          layerId: layerId,
+          element: _selectedElement,
+        );
+      }
     }
+  }
+
+  /// Watches approved segments (codes A/B) on the same road, layer and lane.
+  ///
+  /// This is a read-only local query; the DAO is intentionally untouched.
+  Stream<List<({double fromM, double toM})>> _watchApprovedRanges({
+    required String layerId,
+    required String element,
+  }) {
+    final elements = <String>[element];
+    if (element != 'BOTH') elements.add('BOTH');
+    final query = widget.database
+        .select(widget.database.wirSegments)
+        .join([
+          innerJoin(
+            widget.database.wirs,
+            widget.database.wirs.id
+                .equalsExp(widget.database.wirSegments.wirId),
+          ),
+        ])
+      ..where(
+        widget.database.wirs.roadId.equals(widget.road.id) &
+            widget.database.wirs.isDeleted.equals(false) &
+            widget.database.wirs.layerId.equals(layerId) &
+            widget.database.wirs.status.equals('DECIDED') &
+            widget.database.wirs.element.isIn(elements) &
+            widget.database.wirSegments.outcomeCode.isIn(const ['A', 'B']),
+      );
+    return query.watch().map<List<({double fromM, double toM})>>((rows) {
+      final ranges = <({double fromM, double toM})>[];
+      for (final row in rows) {
+        final segment = row.readTable(widget.database.wirSegments);
+        ranges.add((fromM: segment.fromM, toM: segment.toM));
+      }
+      return ranges;
+    });
+  }
+
+  void _setLayer(String? layerId) {
+    setState(() {
+      _selectedLayerId = layerId;
+      _approvedRangesStream = layerId == null
+          ? null
+          : _watchApprovedRanges(
+              layerId: layerId,
+              element: _selectedElement,
+            );
+    });
+  }
+
+  void _setElement(String element) {
+    setState(() {
+      _selectedElement = element;
+      final layerId = _selectedLayerId;
+      _approvedRangesStream = layerId == null
+          ? null
+          : _watchApprovedRanges(layerId: layerId, element: element);
+    });
   }
 
   void _populateFromWir(Wir wir) {
@@ -118,11 +190,12 @@ class _WirFormScreenState extends State<WirFormScreen> {
         companyId: widget.initialWir?.companyId ?? '',
         targetType: 'ROAD_SEGMENT',
         roadId: widget.road.id,
+        basinId: widget.initialWir?.basinId,
         element: _selectedElement,
         layerId: _selectedLayerId!,
         layerDepthM: null, // could be derived from typical section
-        fromStationM: double.tryParse(_fromStationCtrl.text),
-        toStationM: double.tryParse(_toStationCtrl.text),
+        fromStationM: parseStationInput(_fromStationCtrl.text),
+        toStationM: parseStationInput(_toStationCtrl.text),
         widthM: double.tryParse(_widthCtrl.text),
         targetAreaM2: null,
         inspectionDescription: _inspectionCtrl.text.trim().isEmpty
@@ -131,6 +204,7 @@ class _WirFormScreenState extends State<WirFormScreen> {
         status: 'DRAFT',
         overallStatus: 'PENDING',
         attemptNo: widget.initialWir?.attemptNo ?? 1,
+        supersedesWirId: widget.initialWir?.supersedesWirId,
         clientCapturedAt: now,
         qcName:
             _qcNameCtrl.text.trim().isEmpty ? null : _qcNameCtrl.text.trim(),
@@ -246,8 +320,8 @@ class _WirFormScreenState extends State<WirFormScreen> {
                   onChanged: (v) {
                     setState(() {
                       _selectedWorkItemId = v;
-                      _selectedLayerId =
-                          null; // reset layer when work item changes
+                      _selectedLayerId = null;
+                      _approvedRangesStream = null;
                     });
                   },
                   validator: (v) => v == null ? 'اختر بند العمل' : null,
@@ -289,7 +363,7 @@ class _WirFormScreenState extends State<WirFormScreen> {
                                 '${l.sequenceNo}. ${l.nameAr} (${l.code})'),
                           ))
                       .toList(),
-                  onChanged: (v) => setState(() => _selectedLayerId = v),
+                  onChanged: _setLayer,
                   validator: (v) => v == null ? 'اختر طبقة العمل' : null,
                 );
               },
@@ -371,7 +445,7 @@ class _WirFormScreenState extends State<WirFormScreen> {
                 DropdownMenuItem(value: 'RIGHT', child: Text('يمين (Right)')),
                 DropdownMenuItem(value: 'CENTER', child: Text('وسط (Center)')),
               ],
-              onChanged: (v) => setState(() => _selectedElement = v!),
+              onChanged: (v) => _setElement(v!),
             ),
             const SizedBox(height: 12),
 
