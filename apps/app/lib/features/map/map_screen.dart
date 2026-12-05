@@ -229,19 +229,19 @@ class _MapScreenState extends State<MapScreen> {
                     // flutter_map 7.0.0 events may have camera property with center/zoom
                     if (event is MapEventMove) {
                       // Try to extract center and zoom from event
-                      final dynamic evt = event;
-                      if (evt.camera != null) {
+                      final camera = (event as dynamic).camera;
+                      if (camera != null) {
                         controller.setView(
-                          center: evt.camera.center,
-                          zoom: evt.camera.zoom,
+                          center: camera.center as LatLng,
+                          zoom: camera.zoom as double,
                         );
                       }
                     } else if (event is MapEventMoveEnd) {
-                      final dynamic evt = event;
-                      if (evt.camera != null) {
+                      final camera = (event as dynamic).camera;
+                      if (camera != null) {
                         controller.setView(
-                          center: evt.camera.center,
-                          zoom: evt.camera.zoom,
+                          center: camera.center as LatLng,
+                          zoom: camera.zoom as double,
                         );
                       }
                     }
