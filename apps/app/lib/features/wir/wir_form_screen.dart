@@ -332,8 +332,8 @@ class _WirFormScreenState extends State<WirFormScreen> {
                                           theme.colorScheme.onSurfaceVariant)),
                               Text(
                                 match != null
-                                    ? 'عرض ${formatNumber(match.widthM, decimals: 2)} م'
-                                        '${match.thicknessM != null ? ' • سمك ${formatNumber(match.thicknessM!, decimals: 2)} م' : ''}'
+                                    ? 'عرض ${formatNumber(match!.widthM, decimals: 2)} م'
+                                        '${match.thicknessM != null ? ' • سمك ${formatNumber(match!.thicknessM!, decimals: 2)} م' : ''}'
                                         ' • الجهة ${_elementLabel(_selectedElement)}'
                                     : 'لا يوجد مقطع نموذجي مطابق',
                                 style: theme.textTheme.bodyMedium,
@@ -344,7 +344,7 @@ class _WirFormScreenState extends State<WirFormScreen> {
                         if (match != null)
                           FilledButton.tonal(
                             onPressed: () {
-                              _widthCtrl.text = match.widthM.toString();
+                              _widthCtrl.text = match!.widthM.toString();
                             },
                             child: const Text('تعبئة العرض'),
                           )
